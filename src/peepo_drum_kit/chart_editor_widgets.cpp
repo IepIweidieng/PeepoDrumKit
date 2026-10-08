@@ -67,18 +67,6 @@ namespace PeepoDrumKit
 		return valueChanged;
 	}
 
-	template <typename T>
-	static b8 GuiDragLabel(std::string_view label, T* inOutValue, f32 speed = 1.0f, const T& min = {}, const T& max = {}, ImGuiSliderFlags flags = ImGuiSliderFlags_None)
-	{
-		return GuiDragLabelScalar(label, TypeToImGuiDataType<T>, inOutValue, speed, &min, &max, flags);
-	}
-
-	template <typename T>
-	static b8 GuiDragLabel(std::string_view label, T* inOutValue, f32 speed, ImGuiSliderFlags flags)
-	{
-		return GuiDragLabel(label, inOutValue, speed, T{}, T{}, flags);
-	}
-
 	static f32 getInsertButtonWidth(int count = 1)
 	{
 		return std::max(1.0f, ImGui::GetContentRegionAvail().x - 1 - count * (Gui::GetStyle().ItemInnerSpacing.x + Gui::GetFrameHeight()));
@@ -332,6 +320,18 @@ namespace PeepoDrumKit
 #undef X
 		default: assert(false); return keep_or_static_cast<TRet>(vError);
 		}
+	}
+
+	template <typename T>
+	static b8 GuiDragLabel(std::string_view label, T* inOutValue, f32 speed = 1.0f, const T& min = {}, const T& max = {}, ImGuiSliderFlags flags = ImGuiSliderFlags_None)
+	{
+		return GuiDragLabelScalar(label, TypeToImGuiDataType<T>, inOutValue, speed, &min, &max, flags);
+	}
+
+	template <typename T>
+	static b8 GuiDragLabel(std::string_view label, T* inOutValue, f32 speed, ImGuiSliderFlags flags)
+	{
+		return GuiDragLabel(label, inOutValue, speed, T{}, T{}, flags);
 	}
 
 	using TailWidgetDrawer = void(Gui::InputScalarWithButtonsResult* result, ImGuiDataType type, MultiEditDataUnion* v);
