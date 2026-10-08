@@ -1426,10 +1426,16 @@ namespace PeepoDrumKit
 		Beat lastEffectBeat = Beat::FromTicks(-1);
 		if (ListHasNoteStaticEffects(list)) {
 			for (const auto& note : course.Notes_Normal) { // no sorted-by-end lists => need linear search for handling overlapping notes
-				if (!compare(note.BeatTime, beat))
+				auto beatHead = note.BeatTime;
+				auto beatEnd = note.BeatTime + note.BeatDuration;
+				auto beatMin = std::min(beatHead, beatEnd);
+				auto beatMax = std::max(beatHead, beatEnd);
+				if (compare(beatMax, beat))
+					lastEffectBeat = std::max(lastEffectBeat, beatMax);
+				else if (compare(beatMin, beat))
+					lastEffectBeat = std::max(lastEffectBeat, beatMin);
+				if (!compare(beatHead, beat))
 					break;
-				if (auto beatEnd = note.BeatTime + note.BeatDuration; compare(beatEnd, beat))
-					lastEffectBeat = std::max(lastEffectBeat, beatEnd);
 			}
 		}
 		if (ListHasBarlineStaticEffects(list)) {
@@ -1467,9 +1473,15 @@ namespace PeepoDrumKit
 		Beat firstEffectBeat = Beat::FromTicks(I32Max);
 		if (ListHasNoteStaticEffects(list)) {
 			for (const auto& note : course.Notes_Normal) { // no sorted-by-end lists => need linear search for handling overlapping notes
-				if (auto beatEnd = note.BeatTime + note.BeatDuration; compare(beatEnd, beat))
-					firstEffectBeat = std::min(firstEffectBeat, beatEnd);
-				if (compare(note.BeatTime, beat))
+				auto beatHead = note.BeatTime;
+				auto beatEnd = note.BeatTime + note.BeatDuration;
+				auto beatMin = std::min(beatHead, beatEnd);
+				auto beatMax = std::max(beatHead, beatEnd);
+				if (compare(beatMin, beat))
+					firstEffectBeat = std::min(firstEffectBeat, beatMin);
+				else if (compare(beatMax, beat))
+					firstEffectBeat = std::min(firstEffectBeat, beatMax);
+				if (compare(beatHead, beat))
 					break;
 			}
 		}
