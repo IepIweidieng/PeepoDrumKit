@@ -188,10 +188,22 @@ public:
 	using HeadAtAfterType = std::tuple<typename std::vector<T>::const_iterator, typename std::vector<T>::const_iterator, typename std::vector<T>::const_iterator>;
 	HeadAtAfterType GetHeadAtAfter(Beat beat) const;
 
-	T* TryFindLastAtBeat(Beat beat);
-	T* TryFindExactAtBeat(Beat beat);
-	const T* TryFindLastAtBeat(Beat beat) const;
-	const T* TryFindExactAtBeat(Beat beat) const;
+	template <b8 UseBefore, b8 UseExact, b8 UseAfter, b8 PreferLatest = false> T* TryFindNearestFromBeat(Beat beat);
+	template <b8 UseBefore, b8 UseExact, b8 UseAfter, b8 PreferLatest = false> const T* TryFindNearestFromBeat(Beat beat) const;
+
+	template <b8 Inclusive = true, b8 PreferLatest = true>
+	T* TryFindLastAtBeat(Beat beat) { return TryFindNearestFromBeat<true, Inclusive, false, PreferLatest>(beat); }
+	template <b8 Inclusive = true, b8 PreferLatest = false>
+	T* TryFindNextAtBeat(Beat beat) { return TryFindNearestFromBeat<false, Inclusive, true, PreferLatest>(beat); }
+	template <b8 PreferLatest = false>
+	T* TryFindExactAtBeat(Beat beat) { return TryFindNearestFromBeat<false, true, false, PreferLatest>(beat); }
+
+	template <b8 Inclusive = true, b8 PreferLatest = true>
+	const T* TryFindLastAtBeat(Beat beat) const { return TryFindNearestFromBeat<true, Inclusive, false, PreferLatest>(beat); }
+	template <b8 Inclusive = true, b8 PreferLatest = false>
+	const T* TryFindNextAtBeat(Beat beat) const { return TryFindNearestFromBeat<false, Inclusive, true, PreferLatest>(beat); }
+	template <b8 PreferLatest = false>
+	const T* TryFindExactAtBeat(Beat beat) const { return TryFindNearestFromBeat<false, true, false, PreferLatest>(beat); }
 
 	// NOTE: Inclusive check to be used for long notes (which must have spacing after the tail piece) and single point intersection tests (such as with a cursor)
 	T* TryFindOverlappingBeat(Beat beatStart, Beat beatEnd, b8 inclusiveBeatCheck = true);
@@ -337,39 +349,72 @@ typename BeatSortedList<T>::HeadAtAfterType BeatSortedList<T>::GetHeadAtAfter(Be
 	return { head, atOrAfter, after };
 }
 
-template <typename T>
-T* BeatSortedList<T>::TryFindLastAtBeat(Beat beat)
+template <typename T> template <b8 UseBefore, b8 UseExact, b8 UseAfter, b8 PreferLatest>
+T* BeatSortedList<T>::TryFindNearestFromBeat(Beat beat)
 {
-	return const_cast<T*>(static_cast<const BeatSortedList<T>*>(this)->TryFindLastAtBeat(beat));
+	return const_cast<T*>(static_cast<const BeatSortedList<T>*>(this)->TryFindNearestFromBeat<UseBefore, UseExact, UseAfter, PreferLatest>(beat));
 }
 
-template <typename T>
-T* BeatSortedList<T>::TryFindExactAtBeat(Beat beat)
-{
-	return const_cast<T*>(static_cast<const BeatSortedList<T>*>(this)->TryFindExactAtBeat(beat));
-}
-
-template <typename T>
-const T* BeatSortedList<T>::TryFindLastAtBeat(Beat beat) const
+template <typename T> template <b8 UseBefore, b8 UseExact, b8 UseAfter, b8 PreferLatest>
+const T* BeatSortedList<T>::TryFindNearestFromBeat(Beat beat) const
 {
 	// binary search
 	auto [head, atOrAfter, after] = GetHeadAtAfter(beat);
-	if (atOrAfter != after) // found
-		return std::addressof(*atOrAfter);
-	if (after == head)
+
+	if constexpr (UseExact) {
+		if (atOrAfter != after) { // found exact
+			if constexpr (PreferLatest)
+				return std::addressof(*(after - 1));
+			else
+				return std::addressof(*atOrAfter);
+		}
+	}
+	if constexpr (!(UseBefore || UseAfter))
 		return nullptr;
-	auto before = after - 1;
-	return std::addressof(*before);
-}
 
-template <typename T>
-const T* BeatSortedList<T>::TryFindExactAtBeat(Beat beat) const
-{
-	// binary search
-	auto [head, atOrAfter, after] = GetHeadAtAfter(beat);
-	if (atOrAfter != after) // found
-		return std::addressof(*atOrAfter);
-	return nullptr;
+	const T* ptrBefore = nullptr;
+	if constexpr (UseBefore) {
+		if (atOrAfter != head) { // before-element exists
+			if constexpr (PreferLatest) {
+				ptrBefore = std::addressof(*(atOrAfter - 1));
+			} else { // first at the beat of before-element
+				auto [headBefore, atOrAfterBefore, afterBefore] = GetHeadAtAfter(GetBeat(*(atOrAfter - 1)));
+				ptrBefore = std::addressof(*atOrAfterBefore);
+			}
+		}
+	}
+	if constexpr (!UseAfter)
+		return ptrBefore;
+
+	const T* ptrAfter = nullptr;
+	if constexpr (UseAfter) {
+		if (after != std::cend(Sorted)) { // after-element exists
+			if constexpr (PreferLatest) { // last at the beat of after-element
+				auto [headAfter, atOrAfterAfter, afterAfter] = GetHeadAtAfter(GetBeat(after));
+				ptrAfter = std::addressof(*(afterAfter - 1));
+			} else {
+				ptrAfter = std::addressof(*after);
+			}
+		}
+	}
+	if constexpr (!UseBefore)
+		return ptrAfter;
+
+	// use existing
+	if (!(ptrBefore && ptrAfter))
+		return ptrBefore ? ptrBefore : ptrAfter;
+
+	// use nearest
+	Beat distanceBefore = beat - GetBeat(*ptrBefore);
+	Beat distanceAfter = GetBeat(*ptrAfter) - beat;
+	if (distanceBefore != distanceAfter)
+		return (distanceBefore < distanceAfter) ? ptrBefore : ptrAfter;
+
+	// use preferred
+	if constexpr (PreferLatest)
+		return ptrAfter;
+	else
+		return ptrBefore;
 }
 
 template <typename T>
