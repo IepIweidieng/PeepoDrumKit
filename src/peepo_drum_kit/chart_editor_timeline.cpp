@@ -3729,8 +3729,7 @@ namespace PeepoDrumKit
 									Gui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
 									if (Gui::IsMouseClicked(ImGuiMouseButton_Left))
 									{
-										Beat searchBeat = gridIt.Beat - Beat::FromTicks(1);
-										if (auto* bpmEvent = context.ChartSelectedCourse->TempoMap.Tempo.TryFindLastAtBeat(searchBeat))
+										if (auto* bpmEvent = context.ChartSelectedCourse->TempoMap.Tempo.TryFindLastAtBeat<false>(gridIt.Beat))
 										{
 											BarLineDrag.IsActive = true;
 											BarLineDrag.BarBeat = gridIt.Beat;
