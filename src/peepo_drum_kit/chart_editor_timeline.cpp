@@ -1569,23 +1569,12 @@ namespace PeepoDrumKit
 				auto itemAlreadyExistsOrIsBad = [&](const GenericListStructWithType& item)
 				{
 					const b8 requireStartAfterLastEnd = ListIsStartAfterLastEndRequired(item.List);
-					auto check = [&](auto& list, auto& i) { return (GetBeat(i) < Beat::Zero()) || (list.TryFindOverlappingBeatUntrusted(GetBeat(i), GetBeat(i) + GetBeatDuration(i), requireStartAfterLastEnd) != nullptr); };
-					switch (item.List)
+					auto check = [&](auto& list, auto& i)
 					{
-					case GenericList::TempoChanges: return check(course.TempoMap.Tempo, item.Value.POD.Tempo);
-					case GenericList::SignatureChanges: return check(course.TempoMap.Signature, item.Value.POD.Signature);
-					case GenericList::Notes_Normal: return check(course.Notes_Normal, item.Value.POD.Note);
-					case GenericList::Notes_Expert: return check(course.Notes_Expert, item.Value.POD.Note);
-					case GenericList::Notes_Master: return check(course.Notes_Master, item.Value.POD.Note);
-					case GenericList::ScrollChanges: return check(course.ScrollChanges, item.Value.POD.Scroll);
-					case GenericList::BarLineChanges: return check(course.BarLineChanges, item.Value.POD.BarLine);
-					case GenericList::GoGoRanges: return check(course.GoGoRanges, item.Value.POD.GoGo);
-					case GenericList::Lyrics: return check(course.Lyrics, item.Value.NonTrivial.Lyric);
-					case GenericList::ScrollType: return check(course.ScrollTypes, item.Value.POD.ScrollType);
-					case GenericList::JPOSScroll: return check(course.JPOSScrollChanges, item.Value.POD.JPOSScroll);
-					case GenericList::Sudden: return check(course.SuddenChanges, item.Value.POD.Sudden);
-					default: assert(false); return false;
-					}
+						return (GetBeat(i) < Beat::Zero())
+							|| (list.TryFindOverlappingBeatUntrusted(GetBeat(i), GetBeat(i) + GetBeatDuration(i), requireStartAfterLastEnd) != nullptr);
+					};
+					return ApplySingleGenericList(item.List, check, false, course, item.Value);
 				};
 				erase_remove_if(clipboardItems, itemAlreadyExistsOrIsBad);
 
