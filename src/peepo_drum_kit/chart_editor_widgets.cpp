@@ -562,15 +562,43 @@ namespace PeepoDrumKit
 			{
 				Gui::PushStyleColor(ImGuiCol_Text, colors.RedDark);
 				Gui::PushFont(FontMain, GuiScaleI32_AtTarget(FontBaseSizes::Large));
-				Gui::TextUnformatted("Update Logs:");
+				Gui::TextUnformatted("Update Logs and Roadmaps:");
 				Gui::PopFont();
 				Gui::PopStyleColor();
+
+				// v1.4
+				{
+					Gui::PushStyleColor(ImGuiCol_Text, colors.RedBright);
+					Gui::PushFont(FontMain, GuiScaleI32_AtTarget(FontBaseSizes::Medium));
+					Gui::TextUnformatted("v1.4 (Planned Release)");
+					Gui::PopFont();
+
+					Gui::PushFont(FontMain, GuiScaleI32_AtTarget(FontBaseSizes::Small));
+					Gui::TextUnformatted(u8"- (Planned release to include the SDL-3 support by Steve-xmh)");
+					Gui::TextUnformatted("");
+					Gui::PopFont();
+					Gui::PopStyleColor();
+				}
 
 				// v1.3
 				{
 					Gui::PushStyleColor(ImGuiCol_Text, colors.RedBright);
 					Gui::PushFont(FontMain, GuiScaleI32_AtTarget(FontBaseSizes::Medium));
-					Gui::TextUnformatted("v1.3");
+					Gui::TextUnformatted("v1.3 (Planned Release)");
+					Gui::PopFont();
+
+					Gui::PushFont(FontMain, GuiScaleI32_AtTarget(FontBaseSizes::Small));
+					Gui::TextUnformatted(u8"- (Planned release to include branched chart, play test, and other feature additions by BLAZE (Blazinbeats440)");
+					Gui::TextUnformatted("");
+					Gui::PopFont();
+					Gui::PopStyleColor();
+				}
+
+				// v1.2.1
+				{
+					Gui::PushStyleColor(ImGuiCol_Text, colors.RedBright);
+					Gui::PushFont(FontMain, GuiScaleI32_AtTarget(FontBaseSizes::Medium));
+					Gui::TextUnformatted("v1.2.1");
 					Gui::PopFont();
 
 					Gui::PushFont(FontMain, GuiScaleI32_AtTarget(FontBaseSizes::Small));
