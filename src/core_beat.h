@@ -257,7 +257,6 @@ struct TempoMapAccelerationStructure
 	// NOTE: Pre calculated beat times up to the last tempo change
 	std::vector<Time> BeatTickToTimes;
 	std::vector<i32> BeatTickToHBScrollBeatTicks;
-	std::vector<TempoChange> TempoBuffer;
 	f64 FirstTempoBPM = 0.0, LastTempoBPM = 0.0;
 
 	Time ConvertBeatToTimeUsingLookupTableIndexing(Beat beat) const;
@@ -267,7 +266,7 @@ struct TempoMapAccelerationStructure
 
 	Time GetLastCalculatedTime() const;
 	f64 GetLastCalculatedHBScrollBeatTick() const;
-	void Rebuild(const TempoChange* inTempoChanges, size_t inTempoCount);
+	void Rebuild(const TempoChange* tempoChanges, size_t tempoCount);
 };
 
 // NOTE: Used when no other tempo / time signature change is defined (empty list or pre-first beat)

@@ -130,21 +130,11 @@ f64 TempoMapAccelerationStructure::GetLastCalculatedHBScrollBeatTick() const
 	return BeatTickToHBScrollBeatTicks.empty() ? 0.0 : BeatTickToHBScrollBeatTicks.back();
 }
 
-void TempoMapAccelerationStructure::Rebuild(const TempoChange* inTempoChanges, size_t inTempoCount)
+void TempoMapAccelerationStructure::Rebuild(const TempoChange* tempoChanges, size_t tempoCount)
 {
-	const TempoChange* tempoChanges = inTempoChanges;
-	size_t tempoCount = inTempoCount;
-
-	// HACK: Handle this special case here by creating an adjusted copy instead of changing the algorithm itself to not risk accidentally messing anything up
-	if (inTempoCount < 1 || inTempoChanges[0].Beat > Beat::Zero())
-	{
-		TempoBuffer.resize(inTempoCount + 1);
-		TempoBuffer[0] = TempoChange(Beat::Zero(), FallbackTempo);
-		memcpy(TempoBuffer.data() + 1, inTempoChanges, sizeof(TempoChange) * inTempoCount);
-
-		tempoChanges = TempoBuffer.data();
-		tempoCount = TempoBuffer.size();
-	}
+	TempoChange tempoInit = { Beat::Zero(), FallbackTempo };
+	if (tempoCount > 0 && tempoChanges[0].Beat <= Beat::Zero())
+		tempoInit = tempoChanges[0];
 
 	size_t nTickValues = (tempoCount > 0) ? tempoChanges[tempoCount - 1].Beat.Ticks + 1 : 0;
 	BeatTickToTimes.resize(nTickValues);
@@ -152,17 +142,17 @@ void TempoMapAccelerationStructure::Rebuild(const TempoChange* inTempoChanges, s
 
 	f64 lastEndTime = 0.0;
 	i32 lastEndHBScrollBeatTick = 0;
-	for (size_t tempoChangeIndex = 0; tempoChangeIndex < tempoCount; tempoChangeIndex++)
+	for (size_t iTempoChange1to = 0; iTempoChange1to <= tempoCount; iTempoChange1to++)
 	{
-		const TempoChange& tempoChange = tempoChanges[tempoChangeIndex];
+		const TempoChange& tempoChange = (iTempoChange1to == 0) ? tempoInit : tempoChanges[iTempoChange1to - 1];
 
 		const f64 bpm = SafetyCheckTempo(tempoChange.Tempo).BPM;
 		const f64 beatDuration = (60.0 / bpm);
 		const f64 tickDuration = abs(beatDuration / Beat::TicksPerBeat);
 		const f64 tickSign = Sign(beatDuration);
 
-		const b8 isSingleOrLastTempo = (tempoCount == 1) || (tempoChangeIndex == (tempoCount - 1));
-		const size_t timesCount = isSingleOrLastTempo ? BeatTickToTimes.size() : (tempoChanges[tempoChangeIndex + 1].Beat.Ticks);
+		const b8 isSingleOrLastTempo = (tempoCount <= 1) || (iTempoChange1to == tempoCount);
+		const size_t timesCount = isSingleOrLastTempo ? BeatTickToTimes.size() : (tempoChanges[iTempoChange1to].Beat.Ticks);
 
 		for (size_t i = 0, t = tempoChange.Beat.Ticks; t < timesCount; i++, t++)
 		{
@@ -170,16 +160,13 @@ void TempoMapAccelerationStructure::Rebuild(const TempoChange* inTempoChanges, s
 			BeatTickToHBScrollBeatTicks[t] = ((tickSign * i) + lastEndHBScrollBeatTick);
 		}
 
-		if (tempoCount > 1)
+		if (!isSingleOrLastTempo && timesCount > 1)
 		{
 			lastEndTime = BeatTickToTimes[timesCount - 1].ToSec() + tickDuration;
 			lastEndHBScrollBeatTick = BeatTickToHBScrollBeatTicks[timesCount - 1] + tickSign;
 		}
 
-		FirstTempoBPM = (tempoChangeIndex == 0) ? bpm : FirstTempoBPM;
+		FirstTempoBPM = (iTempoChange1to == 1) ? bpm : FirstTempoBPM;
 		LastTempoBPM = bpm;
 	}
-
-	if (!TempoBuffer.empty())
-		TempoBuffer.clear();
 }
