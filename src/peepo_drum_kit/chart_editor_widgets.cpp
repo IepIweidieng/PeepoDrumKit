@@ -3047,7 +3047,7 @@ namespace PeepoDrumKit
 
 				Gui::Property::PropertyTextValueFunc(UI_Str("EVENT_GO_GO_TIME"), [&]
 				{
-					const GoGoRange* gogoRangeAtCursor = course.GoGoRanges.TryFindOverlappingBeat(cursorBeat, cursorBeat);
+					const GoGoRange* gogoRangeAtCursor = course.GoGoRanges.TryFindOverlappingBeat(cursorBeat, cursorBeat, false, true, true);
 					const b8 hasRangeSelection = context.RangeSelection.IsActiveAndHasEnd();
 
 					Gui::PushID(&course.GoGoRanges);

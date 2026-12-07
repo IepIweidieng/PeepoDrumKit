@@ -165,6 +165,17 @@ namespace PeepoDrumKit {
 	};
 }
 
+template <b8 FindTouch = true, b8 Find0LensTouch = true, b8 Find0LenTouchStart = false, b8 Find0LenTouchEnd = false>
+bool CheckNoOverlappingBeat(Beat lastStart, Beat lastEnd, Beat nextStart, Beat nextEnd);
+
+static auto GetCheckNoOverlappingBeat(b8 findTouch = true, b8 find0LensTouch = true, b8 find0LenTouchStart = false, b8 find0LenTouchEnd = false) -> bool(*)(Beat lastStart, Beat lastEnd, Beat nextStart, Beat nextEnd);
+
+// NOTICE: use the template version if no arguments
+static inline bool CheckNoOverlappingBeat(Beat lastStart, Beat lastEnd, Beat nextStart, Beat nextEnd, b8 findTouch, b8 find0LensTouch = true, b8 find0LenTouchStart = false, b8 find0LenTouchEnd = false)
+{
+	return GetCheckNoOverlappingBeat(findTouch, find0LensTouch, find0LenTouchStart, find0LenTouchEnd)(lastStart, lastEnd, nextStart, nextEnd);
+}
+
 using PeepoDrumKit::TempoChange;
 using PeepoDrumKit::TimeSignatureChange;
 
@@ -206,11 +217,11 @@ public:
 	const T* TryFindExactAtBeat(Beat beat) const { return TryFindNearestFromBeat<false, true, false, PreferLatest>(beat); }
 
 	// NOTE: Inclusive check to be used for long notes (which must have spacing after the tail piece) and single point intersection tests (such as with a cursor)
-	T* TryFindOverlappingBeat(Beat beatStart, Beat beatEnd, b8 inclusiveBeatCheck = true);
-	const T* TryFindOverlappingBeat(Beat beatStart, Beat beatEnd, b8 inclusiveBeatCheck = true) const;
+	T* TryFindOverlappingBeat(Beat beatStart, Beat beatEnd, b8 findTouch = true, b8 find0LensTouch = true, b8 find0LenTouchStart = false, b8 find0LenTouchEnd = false);
+	const T* TryFindOverlappingBeat(Beat beatStart, Beat beatEnd, b8 findTouch = true, b8 find0LensTouch = true, b8 find0LenTouchStart = false, b8 find0LenTouchEnd = false) const;
 	// bypass sanity check, for untrusted inputs
-	T* TryFindOverlappingBeatUntrusted(Beat beatStart, Beat beatEnd, b8 inclusiveBeatCheck = true);
-	const T* TryFindOverlappingBeatUntrusted(Beat beatStart, Beat beatEnd, b8 inclusiveBeatCheck = true) const;
+	T* TryFindOverlappingBeatUntrusted(Beat beatStart, Beat beatEnd, b8 findTouch = true, b8 find0LensTouch = true, b8 find0LenTouchStart = false, b8 find0LenTouchEnd = false);
+	const T* TryFindOverlappingBeatUntrusted(Beat beatStart, Beat beatEnd, b8 findTouch = true, b8 find0LensTouch = true, b8 find0LenTouchStart = false, b8 find0LenTouchEnd = false) const;
 
 	// return the to-insert index
 	template <typename Func> size_t InsertOrFunc(const T& valueToInsert, Func funcExist);
@@ -417,53 +428,89 @@ const T* BeatSortedList<T>::TryFindNearestFromBeat(Beat beat) const
 		return ptrBefore;
 }
 
-template <typename T>
-T* BeatSortedList<T>::TryFindOverlappingBeat(Beat beatStart, Beat beatEnd, b8 requireStartAfterLastEnd)
+// overlapping contacting edge:
+// * FindTouch: [a][b], |[b], [a]|, ||
+// * Find0LensTouch: ||
+// * Find0LenTouchStart: |[b], ||
+// * Find0LenTouchEnd: [a]|, ||
+template <b8 FindTouch, b8 Find0LensTouch, b8 Find0LenTouchStart, b8 Find0LenTouchEnd>
+bool CheckNoOverlappingBeat(Beat lastStart, Beat lastEnd, Beat nextStart, Beat nextEnd)
 {
-	return const_cast<T*>(static_cast<const BeatSortedList<T>*>(this)->TryFindOverlappingBeat(beatStart, beatEnd, requireStartAfterLastEnd));
+	if constexpr (!Find0LensTouch && (Find0LenTouchStart || Find0LenTouchEnd)) // Find0LenTouchStart/End includes Find0LensTouch
+		return CheckNoOverlappingBeat<FindTouch, true, Find0LenTouchStart, Find0LenTouchEnd>(lastStart, lastEnd, nextStart, nextEnd);
+
+	if constexpr (FindTouch)
+		return lastEnd < nextStart;
+	if (!(lastEnd <= nextStart)) // check inner overlapping
+		return false;
+
+	if constexpr (!Find0LensTouch)
+		return true;
+
+	b8 resStart = true;
+	if constexpr (Find0LenTouchStart || !Find0LenTouchEnd)
+		resStart = (lastStart < nextStart); // rejects |[b], ||
+	b8 resEnd = true;
+	if constexpr (!Find0LenTouchStart || Find0LenTouchEnd)
+		resEnd = (lastEnd < nextEnd); // rejects [a]|, ||
+
+	if constexpr (Find0LenTouchStart || Find0LenTouchEnd)
+		return resStart && resEnd;
+	return resStart || resEnd; // accepts |[b], [a]|
+}
+
+static inline auto GetCheckNoOverlappingBeat(b8 findTouch, b8 find0LensTouch, b8 find0LenTouchStart, b8 find0LenTouchEnd) -> bool(*)(Beat lastStart, Beat lastEnd, Beat nextStart, Beat nextEnd)
+{
+	using F = bool(*)(Beat lastStart, Beat lastEnd, Beat nextStart, Beat nextEnd);
+	return findTouch ? F{ CheckNoOverlappingBeat<> }
+		: (find0LenTouchStart && find0LenTouchEnd) ? F{ CheckNoOverlappingBeat<false, true, true, true> }
+		: find0LenTouchStart ? F{ CheckNoOverlappingBeat<false, true, true, false> }
+		: find0LenTouchEnd ? F{ CheckNoOverlappingBeat<false, true, false, true> }
+		: find0LensTouch ? F{ CheckNoOverlappingBeat<false, true> }
+		: F{ CheckNoOverlappingBeat<false, false> };
 }
 
 template <typename T>
-const T* BeatSortedList<T>::TryFindOverlappingBeat(Beat beatStart, Beat beatEnd, b8 requireStartAfterLastEnd) const
+T* BeatSortedList<T>::TryFindOverlappingBeat(Beat beatStart, Beat beatEnd, b8 findTouch, b8 find0LensTouch, b8 find0LenTouchStart, b8 find0LenTouchEnd)
+{
+	return const_cast<T*>(static_cast<const BeatSortedList<T>*>(this)->TryFindOverlappingBeat(beatStart, beatEnd, findTouch, find0LensTouch, find0LenTouchStart, find0LenTouchEnd));
+}
+
+template <typename T>
+const T* BeatSortedList<T>::TryFindOverlappingBeat(Beat beatStart, Beat beatEnd, b8 findTouch, b8 find0LensTouch, b8 find0LenTouchStart, b8 find0LenTouchEnd) const
 {
 	assert(beatEnd >= beatStart && "Don't accidentally mix up BeatEnd with BeatDuration");
-	return this->TryFindOverlappingBeatUntrusted(beatStart, beatEnd, requireStartAfterLastEnd);
+	return this->TryFindOverlappingBeatUntrusted(beatStart, beatEnd, findTouch, find0LensTouch, find0LenTouchStart, find0LenTouchEnd);
 }
 
 template <typename T>
-T* BeatSortedList<T>::TryFindOverlappingBeatUntrusted(Beat beatStart, Beat beatEnd, b8 requireStartAfterLastEnd)
+T* BeatSortedList<T>::TryFindOverlappingBeatUntrusted(Beat beatStart, Beat beatEnd, b8 findTouch, b8 find0LensTouch, b8 find0LenTouchStart, b8 find0LenTouchEnd)
 {
-	return const_cast<T*>(static_cast<const BeatSortedList<T>*>(this)->TryFindOverlappingBeatUntrusted(beatStart, beatEnd, requireStartAfterLastEnd));
+	return const_cast<T*>(static_cast<const BeatSortedList<T>*>(this)->TryFindOverlappingBeatUntrusted(beatStart, beatEnd, findTouch, find0LensTouch, find0LenTouchStart, find0LenTouchEnd));
 }
 
 template <typename T>
-const T* BeatSortedList<T>::TryFindOverlappingBeatUntrusted(Beat beatStart, Beat beatEnd, b8 requireStartAfterLastEnd) const
+const T* BeatSortedList<T>::TryFindOverlappingBeatUntrusted(Beat beatStart, Beat beatEnd, b8 findTouch, b8 find0LensTouch, b8 find0LenTouchStart, b8 find0LenTouchEnd) const
 {
+	auto check = GetCheckNoOverlappingBeat(findTouch, find0LensTouch, find0LenTouchStart, find0LenTouchEnd);
+	auto beatMax = std::max(beatStart, beatEnd);
+
 	// TODO: Optimize using binary search
 	const T* found = nullptr;
-	if (requireStartAfterLastEnd)
+	for (const T& v : Sorted)
 	{
-		for (const T& v : Sorted)
-		{
-			// NOTE: Only break after a large beat has been found to correctly handle long notes with other notes "inside"
-			//		 (even if they should't be placable in the first place)
-			// Not overlap: last end < next head
-			if (!(beatEnd < GetBeat(v) || (GetBeat(v) + GetBeatDuration(v) < beatStart)))
-				found = &v;
-			else if ((GetBeat(v) + GetBeatDuration(v)) > beatEnd)
-				break;
-		}
-	}
-	else
-	{
-		for (const T& v : Sorted)
-		{
-			// Not overlap: last head <= next head && last end <= next head
-			if (!(std::max(beatStart, beatEnd) <= GetBeat(v) || (GetBeat(v) + std::max(Beat::Zero(), GetBeatDuration(v))) <= beatStart))
-				found = &v;
-			else if ((GetBeat(v) + GetBeatDuration(v)) > beatEnd)
-				break;
-		}
+		// NOTE: Only break after a large beat has been found to correctly handle long notes with other notes "inside"
+		//		 (even if they should't be placable in the first place)
+		auto beatStartV = GetBeat(v);
+		auto beatMaxV = GetBeat(v) + std::max(Beat::Zero(), GetBeatDuration(v));
+		// ensure last to be at-or-before next
+		b8 isOverlapFree = (std::tuple{ beatStartV, beatMaxV } > std::tuple{ beatStart, beatMax }) ?
+			check(beatStart, beatMax, beatStartV, beatMaxV)
+			: check(beatStartV, beatMaxV, beatStart, beatMax);
+		if (!isOverlapFree)
+			found = &v;
+		else if (beatStartV > beatMax)
+			break;
 	}
 	return found;
 }

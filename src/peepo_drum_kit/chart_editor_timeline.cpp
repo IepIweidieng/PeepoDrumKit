@@ -2561,10 +2561,7 @@ namespace PeepoDrumKit
 						// => ensure last head < next head (existing last head == next head is kept)
 						// TODO: Rework LyricChange to be Beat+Duration based to avoid the problem all together and also simplify the rest of the code
 						const b8 requireStartAfterLastEnd = ListIsStartAfterLastEndRequired(list);
-						auto IsOverlapLess = [&](Beat prevStart, Beat prevEnd, Beat nextStart)
-						{
-							return requireStartAfterLastEnd ? (prevEnd < nextStart) : (prevStart < nextStart && prevEnd <= nextStart);
-						};
+						auto IsOverlapLess = GetCheckNoOverlappingBeat(requireStartAfterLastEnd, true);
 
 						if (beatIncrement > Beat::Zero())
 						{
@@ -2579,7 +2576,8 @@ namespace PeepoDrumKit
 									const Beat thisStart = itemStart(list, thisIndex);
 									const Beat thisEnd = thisStart + itemDuration(list, thisIndex);
 									const Beat nextStart = itemStart(list, nextIndex);
-									if (!IsOverlapLess((tailOnly ? thisStart : thisStart + beatIncrement), thisEnd + beatIncrement, nextStart))
+									const Beat nextEnd = nextStart + itemDuration(list, nextIndex);
+									if (!IsOverlapLess((tailOnly ? thisStart : thisStart + beatIncrement), thisEnd + beatIncrement, nextStart, nextEnd))
 										return false;
 								}
 							}
@@ -2622,7 +2620,8 @@ namespace PeepoDrumKit
 									{
 										const Beat prevStart = itemStart(list, prevIndex);
 										const Beat prevEnd = prevStart + itemDuration(list, prevIndex);
-										if (!IsOverlapLess(prevStart, prevEnd, thisStart + beatIncrement))
+										const Beat thisEnd = thisStart + itemDuration(list, thisIndex);
+										if (!IsOverlapLess(prevStart, prevEnd, thisStart + beatIncrement, thisEnd + beatIncrement))
 											return false;
 									}
 								}
