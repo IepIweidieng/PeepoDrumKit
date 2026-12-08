@@ -111,7 +111,9 @@ namespace PeepoDrumKit
 
 	inline u32 TimelineDefaultLineColor = 0xDCFFFFFF;
 	inline u32 TimelineTempoChangeLineColor = 0xDC314CD8;
+	inline u32 TimelineTempoChangeNegativeDurationLineColor = 0xDCD87B20;
 	inline u32 TimelineSignatureChangeLineColor = 0xDC22BEE2;
+	inline u32 TimelineSignatureChangeNegativeDurationLineColor = 0xDCE2BE22;
 	inline u32 TimelineScrollChangeLineColor = 0xDC6CA71E;
 	inline u32 TimelineScrollChangeComplexLineColor = 0xDC1DA386;
 	inline u32 TimelineBarLineChangeLineColor = 0xDCBE9E2C;

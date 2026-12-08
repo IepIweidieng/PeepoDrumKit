@@ -439,6 +439,7 @@ namespace PeepoDrumKit
 	constexpr ScrollMethod ScrollTypeOrDefault(const ScrollType* v) { return (v == nullptr) ? ScrollMethod::NMSCROLL : v->Method; }
 	constexpr Complex ScrollOrDefault(const ScrollChange* v) { return (v == nullptr) ? Complex(1.0f, 0.0f) : v->ScrollSpeed; }
 	constexpr Tempo TempoOrDefault(const TempoChange* v) { return (v == nullptr) ? FallbackTempo : v->Tempo; }
+	constexpr TimeSignature TimeSignatureOrDefault(const TimeSignatureChange* v) { return (v == nullptr) ? FallbackTimeSignature : v->Signature; }
 	constexpr TJA::SuddenParams SuddenOrDefault(const SuddenChange* v)
 	{
 		return (v == nullptr) ? SuddenOrDefault(&FallbackEvent<SuddenChange>)

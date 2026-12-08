@@ -90,6 +90,27 @@ struct TimeSignature
 	constexpr i32 operator[](size_t index) const { return (&Numerator)[index]; }
 	constexpr i32& operator[](size_t index) { return (&Numerator)[index]; }
 
+	friend constexpr i32 Sign(const TimeSignature& value) { return ::Sign(value.Numerator) * ((value.Denominator < 0) ? -1 : 1); }
+
+	constexpr i32 Compare(const TimeSignature& other) const
+	{
+		if (*this == other)
+			return 0;
+		if (Sign(*this) != Sign(other))
+			return Sign(*this) - Sign(other);
+
+		const auto simpThis = GetSimplified(), simpOther = other.GetSimplified();
+		if ((simpThis.Numerator < simpOther.Numerator) && (simpThis.Denominator >= simpOther.Denominator))
+			return -1;
+		if ((simpThis.Numerator > simpOther.Numerator) && (simpThis.Denominator <= simpOther.Denominator))
+			return 1;
+		return simpThis.Numerator * simpOther.Denominator - simpOther.Numerator * simpThis.Denominator;
+	}
+	constexpr b8 operator<=(const TimeSignature& other) const { return Compare(other) <= 0; }
+	constexpr b8 operator>=(const TimeSignature& other) const { return Compare(other) >= 0; }
+	constexpr b8 operator<(const TimeSignature& other) const { return Compare(other) < 0; }
+	constexpr b8 operator>(const TimeSignature& other) const { return Compare(other) > 0; }
+
 	constexpr TimeSignature GetSimplified(i32 denomTarget = 0) const& { return TimeSignature(*this).GetSimplified(denomTarget); }
 	constexpr TimeSignature GetSimplified(i32 denomTarget = 0) && { Simplify(denomTarget); return *this; }
 	constexpr void Simplify(i32 denomTarget = 0)
@@ -137,10 +158,11 @@ struct TimeSignature
 	std::string ToString() const { return std::to_string(Numerator) + '/' + std::to_string(Denominator); }
 };
 
-constexpr i32 Sign(TimeSignature value) { return Sign(value.Numerator) * ((value.Denominator < 0) ? -1 : 1); }
 template <typename T, std::enable_if_t<!expect_type_v<T, TimeSignature>, bool> = true>
 constexpr auto operator*(T&& v, TimeSignature signature) { return signature * v; }
 constexpr b8 IsTimeSignatureSupported(TimeSignature v) { return (v.Numerator != 0 && v.Denominator > 0) && (Beat::FromBars(1).Ticks % v.Denominator) == 0; }
+constexpr TimeSignature MinAbsSafeTimeSignature = { 1, 4 * Beat::TicksPerBeat };
+constexpr TimeSignature SafetyCheckTimeSignature(TimeSignature v) { return (Sign(v) < 0) ? TimeSignature(ClampTop(v, -MinAbsSafeTimeSignature)) : TimeSignature(ClampBot(v, MinAbsSafeTimeSignature)); }
 
 // NOTE: Defined within PeepoDrumKit for making the Get/SetBeat() and other access functions accessible
 namespace PeepoDrumKit {
@@ -268,8 +290,11 @@ struct TempoMapAccelerationStructure
 	// NOTE: Pre calculated beat times up to the last tempo change
 	std::vector<Time> BeatTickToTimes;
 	std::vector<Complex> BeatTickToHBScrollBeatTicks;
+	std::vector<size_t> IdxBeatTickDurationSignChanges;
+	Time MinTime = Time::Zero(), MaxTime = Time::Zero();
 	f64 FirstTempoBPM = 0.0, LastTempoBPM = 0.0;
 	Complex FirstHiSpeed = { 0, 0 }, LastHiSpeed = { 0, 0 };
+	TimeSignature FirstSignature = { 0, 0 }, LastSignature = { 0, 0 };
 
 	Time ConvertBeatToTimeUsingLookupTableIndexing(Beat beat) const;
 	Beat ConvertTimeToBeatUsingLookupTableBinarySearch(Time time) const;
@@ -278,7 +303,7 @@ struct TempoMapAccelerationStructure
 
 	Time GetLastCalculatedTime() const;
 	Complex GetLastCalculatedHBScrollBeatTick() const;
-	void Rebuild(const TempoChange* tempoChanges, size_t tempoCount, const HiSpeedChange* hiSpeedChanges, size_t hiSpeedCount, const TimeSignatureChange* timeSignatureChanges, size_t signatureCount);
+	void Rebuild(const TempoChange* tempoChanges, size_t tempoCount, const HiSpeedChange* hiSpeedChanges, size_t hiSpeedCount, const TimeSignatureChange* signatureChanges, size_t signatureCount);
 };
 
 // NOTE: Used when no other tempo / time signature change is defined (empty list or pre-first beat)

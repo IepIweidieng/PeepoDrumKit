@@ -88,7 +88,9 @@ namespace PeepoDrumKit
 				NamedColorU32Pointer {},
 				{ "Timeline Default Line", &TimelineDefaultLineColor },
 				{ "Timeline Tempo Change Line", &TimelineTempoChangeLineColor },
+				{ "Timeline Tempo Change (Negative Duration) Line", &TimelineTempoChangeNegativeDurationLineColor },
 				{ "Timeline Signature Change Line", &TimelineSignatureChangeLineColor },
+				{ "Timeline Signature Change (Negative Duration) Line", &TimelineSignatureChangeNegativeDurationLineColor },
 				{ "Timeline Scroll Change Line", &TimelineScrollChangeLineColor },
 				{ "Timeline Scroll Change (Complex) Line", &TimelineScrollChangeComplexLineColor },
 				{ "Timeline Scroll Type Line", &TimelineScrollTypeLineColor },
@@ -884,6 +886,7 @@ namespace PeepoDrumKit
 			const b8 useCompactFormat = (camera.ZoomTarget.x < compactFormatStringZoomLevelThreshold);
 			const f32 textHeight = Gui::GetFontSize();
 			const f32 lineHeight = textHeight * 0.67f; // compact height, might need to adjust for different fonts
+			const TempoChange* tempoChangeAtCursor = nullptr;
 
 			for (const auto& it : list)
 			{
@@ -904,8 +907,17 @@ namespace PeepoDrumKit
 				Gui::DisableFontPixelSnap(true);
 				{
 					[[maybe_unused]] char b[32]; std::string_view text; u32 lineColor = TimelineDefaultLineColor; u32 textColor = TimelineItemTextColor;
-					if constexpr (std::is_same_v<T, TempoChange>) { text = std::string_view(b, sprintf_s(b, useCompactFormat ? "%.0f BPM" : "%g BPM", it.Tempo.BPM)); lineColor = TimelineTempoChangeLineColor; }
-					if constexpr (std::is_same_v<T, TimeSignatureChange>) { text = std::string_view(b, sprintf_s(b, "%d/%d", it.Signature.Numerator, it.Signature.Denominator)); lineColor = TimelineSignatureChangeLineColor; textColor = IsTimeSignatureSupported(it.Signature) ? TimelineItemTextColor : TimelineItemTextColorWarning; }
+					if constexpr (std::is_same_v<T, TempoChange>) {
+						auto signature = TimeSignatureOrDefault(context.ChartSelectedCourse->TempoMap.Signature.TryFindLastAtBeat(GetBeat(it)));
+						text = std::string_view(b, sprintf_s(b, useCompactFormat ? "%.0f BPM" : "%g BPM", it.Tempo.BPM));
+						lineColor = (Sign(signature / it.Tempo.BPM) > 0) ? TimelineTempoChangeLineColor : TimelineTempoChangeNegativeDurationLineColor;
+					}
+					if constexpr (std::is_same_v<T, TimeSignatureChange>) {
+						auto tempo = TempoOrDefault(context.ChartSelectedCourse->TempoMap.Tempo.TryFindLastAtBeat(GetBeat(it)));
+						text = std::string_view(b, sprintf_s(b, "%d/%d", it.Signature.Numerator, it.Signature.Denominator));
+						lineColor = (Sign(it.Signature / tempo.BPM) > 0) ? TimelineSignatureChangeLineColor : TimelineSignatureChangeNegativeDurationLineColor;
+						textColor = IsTimeSignatureSupported(it.Signature) ? TimelineItemTextColor : TimelineItemTextColorWarning;
+					}
 					if constexpr (std::is_same_v<T, ScrollChange>) { text = std::string_view(b, sprintf_s(b, "%sx", it.ScrollSpeed.toStringCompat("x\n").c_str())); lineColor = it.ScrollSpeed.IsReal() ? TimelineScrollChangeLineColor : TimelineScrollChangeComplexLineColor; }
 					if constexpr (std::is_same_v<T, BarLineChange>) { text = it.IsVisible ? "On" : "Off"; lineColor = TimelineBarLineChangeLineColor; }
 					if constexpr (std::is_same_v<T, ScrollType>) { text = UI_StrRuntime(ToI18nString(it.Method)); lineColor = TimelineScrollTypeLineColor; }

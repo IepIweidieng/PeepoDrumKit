@@ -75,9 +75,14 @@ namespace PeepoDrumKit
 				return std::forward<TMap>(MapOrList);
 		}
 
+		template <GenericList... Lists>
+		constexpr b8 NeedRebuildAccelerationStructureOnRefresh(GenericList list, enum_sequence<GenericList, Lists...>)
+		{
+			return (false || ... || (ForceConsteval<TempoMapMemberPointer<GenericListStructType<Lists>> != nullptr> && list == Lists));
+		}
 		constexpr b8 NeedRebuildAccelerationStructureOnRefresh(GenericList list)
 		{
-			return (list == GenericList::TempoChanges) || (list == GenericList::HiSpeedChanges);
+			return NeedRebuildAccelerationStructureOnRefresh(list, make_enum_sequence<GenericList>());
 		}
 
 		// Generic commands

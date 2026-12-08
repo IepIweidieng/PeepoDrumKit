@@ -659,6 +659,7 @@ namespace PeepoDrumKit
 					Gui::TextUnformatted(u8"- Remove zoom limits in Chart Timeline");
 					Gui::TextUnformatted(u8"- Chart Duration and Song Demo Start are now directly inputtable.");
 					Gui::TextUnformatted(u8"- Support complex-valued #HISPEED from OpenTaiko 0.7.0, compatible with #HISPEED from TaikoManyGimmicks's TJA format");
+					Gui::TextUnformatted(u8"- Support negative-duration timing (MEASURE / BPM being negative)");
 					Gui::TextUnformatted(u8"- (for the full change list, please refer to the commit history)");
 					Gui::TextUnformatted("");
 					Gui::PopFont();
