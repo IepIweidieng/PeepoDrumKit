@@ -94,6 +94,8 @@ namespace PeepoDrumKit
 				{ "Timeline Scroll Type Line", &TimelineScrollTypeLineColor },
 				{ "Timeline Bar Line Change Line", &TimelineBarLineChangeLineColor },
 				{ "Timeline Sudden Change Line", &TimelineSuddenChangeLineColor },
+				{ "Timeline Hi-Speed Change Line", &TimelineHiSpeedChangeLineColor },
+				{ "Timeline Hi-Speed Change (Complex) Line", &TimelineHiSpeedChangeComplexLineColor },
 				{ "Timeline Selected Item Line", &TimelineSelectedItemLineColor },
 				NamedColorU32Pointer {},
 				{ "Timeline Song Demo Start Marker Fill", &TimelineSongDemoStartMarkerColorFill },
@@ -913,6 +915,7 @@ namespace PeepoDrumKit
 						text = std::string_view(b, sprintf_s(b, st.HideRollActive ? "%gs\nHide rolls" : st.MoveActive ? "%gs\n%gs" : "%gs", it.AppearanceOffset.Seconds, it.MovementOffset.Seconds));
 						lineColor = st.MoveDelayVisible ? TimelineSuddenChangeDelayMoveLineColor : TimelineSuddenChangeLineColor;
 					}
+					if constexpr (std::is_same_v<T, HiSpeedChange>) { text = std::string_view(b, sprintf_s(b, "%sx", it.HiSpeed.toStringCompat("x\n").c_str())); lineColor = it.HiSpeed.IsReal() ? TimelineHiSpeedChangeLineColor : TimelineHiSpeedChangeComplexLineColor; }
 
 					const size_t idxNewline = text.find('\n');
 					const b8 is2Lines = (idxNewline != text.npos);
@@ -1353,6 +1356,11 @@ namespace PeepoDrumKit
 					const auto& in = item.Value.POD.Sudden;
 					bufferLength = sprintf_s(buffer, "Sudden { %d, %g, %g, %hhu };\n", (in.BeatTime - baseBeat).Ticks, in.AppearanceOffset.Seconds, in.MovementOffset.Seconds, in.HideRoll);
 				} break;
+				case GenericList::HiSpeedChanges:
+				{
+					const auto& in = item.Value.POD.HiSpeed;
+					bufferLength = sprintf_s(buffer, "HiSpeed { %d, %s };\n", (in.Beat - baseBeat).Ticks, in.HiSpeed.toString().c_str());
+				} break;
 				default: { assert(false); } break;
 				}
 
@@ -1496,6 +1504,14 @@ namespace PeepoDrumKit
 						newItemValue.AppearanceOffset = Time::FromSec(parsedParams[1].F32);
 						newItemValue.MovementOffset = Time::FromSec(parsedParams[2].F32);
 						newItemValue.HideRoll = parsedParams[3].I32;
+					}
+					else if (itemType == "HiSpeed")
+					{
+						auto& newItem = out.emplace_back(); newItem.List = GenericList::HiSpeedChanges;
+						auto& newItemValue = newItem.Value.POD.HiSpeed;
+						newItemValue = HiSpeedChange{};
+						newItemValue.Beat.Ticks = parsedParams[0].I32;
+						newItemValue.HiSpeed = parsedParams[1].CPX;
 					}
 #if PEEPO_DEBUG
 					else { assert(false); }
@@ -3626,6 +3642,7 @@ namespace PeepoDrumKit
 					case TimelineRowType::GoGoTime: DrawTimelineContentItemRowT<GoGoRange, TimelineRowType::GoGoTime>(rowParam, rowIt, context.ChartSelectedCourse->GoGoRanges); break;
 					case TimelineRowType::Lyrics: DrawTimelineContentItemRowT<LyricChange, TimelineRowType::Lyrics>(rowParam, rowIt, context.ChartSelectedCourse->Lyrics); break;
 					case TimelineRowType::ScrollType: DrawTimelineContentItemRowT<ScrollType, TimelineRowType::ScrollType>(rowParam, rowIt, context.ChartSelectedCourse->ScrollTypes); break;
+					case TimelineRowType::HiSpeed: DrawTimelineContentItemRowT<HiSpeedChange, TimelineRowType::HiSpeed>(rowParam, rowIt, context.ChartSelectedCourse->TempoMap.HiSpeed); break;
 					case TimelineRowType::JPOSScroll: DrawTimelineContentItemRowT<JPOSScrollChange, TimelineRowType::JPOSScroll>(rowParam, rowIt, context.ChartSelectedCourse->JPOSScrollChanges); break;
 					case TimelineRowType::Sudden: DrawTimelineContentItemRowT<SuddenChange, TimelineRowType::Sudden>(rowParam, rowIt, context.ChartSelectedCourse->SuddenChanges); break;
 					default: { assert(!"Missing TimelineRowType switch case"); } break;

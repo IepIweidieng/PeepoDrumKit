@@ -265,6 +265,7 @@ namespace PeepoDrumKit
 	constexpr std::string_view DisplayNameOfLongChartEvents = DisplayNameOfChartEvents<TEvent>;
 
 	template <> constexpr std::string_view DisplayNameOfChartEvent<TempoChange> = "Tempo Change";
+	template <> constexpr std::string_view DisplayNameOfChartEvent<HiSpeedChange> = "Hi-Speed Change";
 	template <> constexpr std::string_view DisplayNameOfChartEvent<TimeSignatureChange> = "Time Signature Change";
 
 	// TODO: Animations for create / delete AND for moving left / right (?)
@@ -299,6 +300,8 @@ namespace PeepoDrumKit
 	template <>
 	constexpr TempoChange FallbackEvent<TempoChange> = {Beat::Zero(), FallbackTempo};
 	template <>
+	constexpr HiSpeedChange FallbackEvent<HiSpeedChange> = { Beat::Zero(), FallbackHiSpeed };
+	template <>
 	constexpr TimeSignatureChange FallbackEvent<TimeSignatureChange> = {Beat::Zero(), FallbackTimeSignature};
 
 	struct ScrollChange
@@ -312,19 +315,19 @@ namespace PeepoDrumKit
 	template <>
 	constexpr ScrollChange FallbackEvent<ScrollChange> = {Beat::Zero(), Complex(1.0f, 0.0f)};
 
-	enum class EScrollSpeedViewType { TJAP3, Jiro2, Disabled, Count };
+	enum class EScrollPosViewType { TJAP3, Jiro2, Disabled, Count };
 	constexpr cstr strScrollSpeedViewType[] = { u8"TJAP3 (i is up)", u8"Jiro2 (i is down)", u8"Disabled" };
-	static const std::function<Complex(Complex)> scrollSpeedToViews[] = {
-		[](Complex cpx) { return cpx; },
-		[](Complex cpx) { return Complex{cpx.GetRealPart(), -cpx.GetImaginaryPart()}; },
-		[](Complex cpx) { return Complex{1, 0}; },
+	static const std::function<vec2(Complex)> scrollPosToViews[] = {
+		[](Complex cpx) { return vec2{cpx.GetRealPart(), cpx.GetImaginaryPart()}; },
+		[](Complex cpx) { return vec2{cpx.GetRealPart(), -cpx.GetImaginaryPart()}; },
+		[](Complex cpx) { return vec2{cpx.GetRealPart(), cpx.GetImaginaryPart()}; },
 	};
 
-	static inline std::function<Complex(Complex)> GetScrollSpeedToView(EScrollSpeedViewType type) {
+	static inline std::function<vec2(Complex)> GetScrollPosToView(EScrollPosViewType type) {
 		size_t index = EnumToIndex(type);
-		if (index >= std::size(scrollSpeedToViews))
-			index = EnumToIndex(EScrollSpeedViewType::TJAP3);
-		return scrollSpeedToViews[index];
+		if (index >= std::size(scrollPosToViews))
+			index = EnumToIndex(EScrollPosViewType::TJAP3);
+		return scrollPosToViews[index];
 	}
 
 	enum class EScrollDistanceViewType { PDK, TJAP3Old, TJAP3, OpTk, Count };
@@ -441,6 +444,7 @@ namespace PeepoDrumKit
 		return (v == nullptr) ? SuddenOrDefault(&FallbackEvent<SuddenChange>)
 			: TJA::SuddenParams{ v->AppearanceOffset, v->MovementOffset, v->HideRoll };
 	}
+	constexpr Complex HiSpeedOrDefault(const HiSpeedChange* v) { return (v == nullptr) ? Complex(1.0f, 0.0f) : v->HiSpeed; }
 
 	struct ChartCourse
 	{
@@ -530,7 +534,7 @@ namespace PeepoDrumKit
 		// std::string BackgroundMovieFileName;
 		// Time MovieOffset = {};
 
-		EScrollSpeedViewType ScrollSpeedViewType = EScrollSpeedViewType::TJAP3;
+		EScrollPosViewType ScrollSpeedViewType = EScrollPosViewType::TJAP3;
 		EScrollDistanceViewType ScrollDistance4BeatsType = EScrollDistanceViewType::PDK;
 
 		std::map<std::string, std::string> OtherMetadata;
@@ -609,6 +613,7 @@ namespace PeepoDrumKit
 		ScrollType,
 		JPOSScroll,
 		Sudden,
+		HiSpeedChanges,
 		Count
 	};
 
@@ -631,6 +636,7 @@ namespace PeepoDrumKit
 		Time_AppearanceOffset,
 		Time_MovementOffset,
 		B8_SuddenHideRoll,
+		CPX_HiSpeed,
 		Count
 	};
 
@@ -656,7 +662,8 @@ namespace PeepoDrumKit
 		GenericMemberFlags_AppearanceOffset = EnumToFlag(GenericMember::Time_AppearanceOffset),
 		GenericMemberFlags_MovementOffset = EnumToFlag(GenericMember::Time_MovementOffset),
 		GenericMemberFlags_SuddenHideRoll = EnumToFlag(GenericMember::B8_SuddenHideRoll),
-		GenericMemberFlags_All = 0b11111111111111111,
+		GenericMemberFlags_HiSpeed = EnumToFlag(GenericMember::CPX_HiSpeed),
+		GenericMemberFlags_All = 0b111111111111111111,
 	};
 
 	static_assert(GenericMemberFlags_All & (1u << (static_cast<u32>(GenericMember::Count) - 1)));
@@ -665,9 +672,9 @@ namespace PeepoDrumKit
 
 // EnumNames<> is global
 template <>
-constexpr std::string_view EnumNames<PeepoDrumKit::GenericList>[EnumCount<PeepoDrumKit::GenericList>] = { "TempoChanges", "SignatureChanges", "Notes_Normal", "Notes_Expert", "Notes_Master", "ScrollChanges", "BarLineChanges", "GoGoRanges", "Lyrics", "ScrollType", "JPOSScroll", "Sudden",};
+constexpr std::string_view EnumNames<PeepoDrumKit::GenericList>[EnumCount<PeepoDrumKit::GenericList>] = { "TempoChanges", "SignatureChanges", "Notes_Normal", "Notes_Expert", "Notes_Master", "ScrollChanges", "BarLineChanges", "GoGoRanges", "Lyrics", "ScrollType", "JPOSScroll", "Sudden", "HiSpeedChanges" };
 template <>
-constexpr std::string_view EnumNames<PeepoDrumKit::GenericMember>[EnumCount<PeepoDrumKit::GenericMember>] = {"IsSelected", "BarLineVisible", "BalloonPopCount", "ScrollSpeed", "BeatStart", "BeatDuration", "TimeOffset", "NoteType", "Tempo", "TimeSignature", "Lyric", "ScrollType", "JPOSScrollMove", "JPOSScrollDuration", "SuddenAppearanceOffset", "SuddenMovementOffset", "SuddenHideRoll"};
+constexpr std::string_view EnumNames<PeepoDrumKit::GenericMember>[EnumCount<PeepoDrumKit::GenericMember>] = {"IsSelected", "BarLineVisible", "BalloonPopCount", "ScrollSpeed", "BeatStart", "BeatDuration", "TimeOffset", "NoteType", "Tempo", "TimeSignature", "Lyric", "ScrollType", "JPOSScrollMove", "JPOSScrollDuration", "SuddenAppearanceOffset", "SuddenMovementOffset", "SuddenHideRoll", "HiSpeed" };
 
 namespace PeepoDrumKit
 {
@@ -728,6 +735,7 @@ namespace PeepoDrumKit
 		else if constexpr (Member == GenericMember::Time_AppearanceOffset) return (std::forward<GenericMemberUnionT>(values).Time);
 		else if constexpr (Member == GenericMember::Time_MovementOffset) return (std::forward<GenericMemberUnionT>(values).Time);
 		else if constexpr (Member == GenericMember::B8_SuddenHideRoll) return (std::forward<GenericMemberUnionT>(values).B8);
+		else if constexpr (Member == GenericMember::CPX_HiSpeed) return (std::forward<GenericMemberUnionT>(values).CPX);
 		else static_assert(false, "unhandled or invalid GenericMember value");
 	}
 
@@ -765,6 +773,7 @@ namespace PeepoDrumKit
 		constexpr auto& SuddenAppearanceOffset() { return get<GenericMember::Time_AppearanceOffset>(*this); }
 		constexpr auto& SuddenMovementOffset() { return get<GenericMember::Time_MovementOffset>(*this); }
 		constexpr auto& SuddenHideRoll() { return get<GenericMember::B8_SuddenHideRoll>(*this); }
+		constexpr auto& HiSpeed() { return get<GenericMember::CPX_HiSpeed>(*this); }
 		constexpr const auto& IsSelected() const { return get<GenericMember::B8_IsSelected>(*this); }
 		constexpr const auto& BarLineVisible() const { return get<GenericMember::B8_BarLineVisible>(*this); }
 		constexpr const auto& BalloonPopCount() const { return get<GenericMember::I32_BalloonPopCount>(*this); }
@@ -782,6 +791,7 @@ namespace PeepoDrumKit
 		constexpr const auto& SuddenAppearanceOffset() const { return get<GenericMember::Time_AppearanceOffset>(*this); }
 		constexpr const auto& SuddenMovementOffset() const { return get<GenericMember::Time_MovementOffset>(*this); }
 		constexpr const auto& SuddenHideRoll() const { return get<GenericMember::B8_SuddenHideRoll>(*this); }
+		constexpr const auto& HiSpeed() const { return get<GenericMember::CPX_HiSpeed>(*this); }
 	};
 
 	// types with subset members, return `void` for unavailable members
@@ -873,6 +883,14 @@ namespace PeepoDrumKit
 		else if constexpr (Member == GenericMember::Beat_Start) return (std::forward<JPOSScrollChangeT>(event).BeatTime);
 	}
 
+	template <GenericMember Member, typename HiSpeedChangeT, expect_type_t<HiSpeedChangeT, HiSpeedChange> = true>
+	constexpr decltype(auto) get(HiSpeedChangeT&& event)
+	{
+		if constexpr (Member == GenericMember::B8_IsSelected) return (std::forward<HiSpeedChangeT>(event).IsSelected);
+		else if constexpr (Member == GenericMember::CPX_HiSpeed) return (std::forward<HiSpeedChangeT>(event).HiSpeed);
+		else if constexpr (Member == GenericMember::Beat_Start) return (std::forward<HiSpeedChangeT>(event).Beat);
+	}
+
 	// Member availability queries
 	template <typename T, auto Tag, typename = void>
 	struct has_get_t : std::false_type {};
@@ -935,6 +953,7 @@ namespace PeepoDrumKit
 		X(GenericMember::Time_AppearanceOffset)
 		X(GenericMember::Time_MovementOffset)
 		X(GenericMember::B8_SuddenHideRoll)
+		X(GenericMember::CPX_HiSpeed)
 #undef X
 		default: assert(false); return keep_or_static_cast<TRet>(vError);
 		}
@@ -1084,6 +1103,7 @@ namespace PeepoDrumKit
 			ScrollType ScrollType;
 			JPOSScrollChange JPOSScroll;
 			SuddenChange Sudden;
+			HiSpeedChange HiSpeed;
 
 			inline PODData() { ::memset(this, 0, sizeof(*this)); }
 		} POD;
@@ -1147,6 +1167,7 @@ namespace PeepoDrumKit
 		else if constexpr (List == GenericList::ScrollType) return (std::forward<ChartCourseT>(course).ScrollTypes);
 		else if constexpr (List == GenericList::JPOSScroll) return (std::forward<ChartCourseT>(course).JPOSScrollChanges);
 		else if constexpr (List == GenericList::Sudden) return (std::forward<ChartCourseT>(course).SuddenChanges);
+		else if constexpr (List == GenericList::HiSpeedChanges) return (std::forward<ChartCourseT>(course).TempoMap.HiSpeed);
 		else static_assert(false, "unhandled or invalid GenericList value");
 	}
 
@@ -1168,6 +1189,7 @@ namespace PeepoDrumKit
 		else if constexpr (List == GenericList::ScrollType) return (std::forward<GenericListStructT>(inValue).POD.ScrollType);
 		else if constexpr (List == GenericList::JPOSScroll) return (std::forward<GenericListStructT>(inValue).POD.JPOSScroll);
 		else if constexpr (List == GenericList::Sudden) return (std::forward<GenericListStructT>(inValue).POD.Sudden);
+		else if constexpr (List == GenericList::HiSpeedChanges) return (std::forward<GenericListStructT>(inValue).POD.HiSpeed);
 		else static_assert(false, "unhandled or invalid GenericList value");
 	}
 
@@ -1235,6 +1257,7 @@ namespace PeepoDrumKit
 		X(GenericList::ScrollType)
 		X(GenericList::JPOSScroll)
 		X(GenericList::Sudden)
+		X(GenericList::HiSpeedChanges)
 #undef X
 		default: assert(false); return keep_or_static_cast<TRet>(vError);
 		}
@@ -1275,7 +1298,7 @@ namespace PeepoDrumKit
 	constexpr b8 ListHasDurations(GenericList list) { return IsNotesList(list) || (list == GenericList::GoGoRanges); }
 	constexpr b8 ListIsStartAfterLastEndRequired(GenericList list) { return IsNotesList(list); }
 	constexpr b8 ListIsItemEndBounded(GenericList list) { return IsNotesList(list) || (list == GenericList::GoGoRanges) || (list == GenericList::JPOSScroll); }
-	constexpr b8 ListHasNoteStaticEffects(GenericList list) { return (list == GenericList::TempoChanges) || (list == GenericList::ScrollChanges) || (list == GenericList::ScrollType) || (list == GenericList::Sudden); }
+	constexpr b8 ListHasNoteStaticEffects(GenericList list) { return (list == GenericList::TempoChanges) || (list == GenericList::ScrollChanges) || (list == GenericList::ScrollType) || (list == GenericList::Sudden) || (list == GenericList::HiSpeedChanges); }
 	constexpr b8 ListHasBarlineStaticEffects(GenericList list) { return ListHasNoteStaticEffects(list) || (list == GenericList::BarLineChanges); }
 
 	constexpr size_t GetGenericMember_RawByteSize(GenericMember member)

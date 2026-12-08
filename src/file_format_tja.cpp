@@ -87,6 +87,7 @@ namespace TJA
 		"DIRECTION",
 		"SUDDEN",
 		"JPOSSCROLL",
+		"HISPEED",
 		"",
 	};
 
@@ -490,6 +491,7 @@ namespace TJA
 		b8 currentlyBetweenGoGoStartAndEnd = false;
 		b8 currentlyInBetweenMeasure = false;
 		Complex cachedScrollSpeed = Complex(1.f, 0.f);
+		Complex cachedHiSpeed = Complex(1.f, 0.f);
 
 		// chart scope handler
 		DifficultyType currentCourseScope = DifficultyType::Count; // default course scope
@@ -1021,6 +1023,12 @@ namespace TJA
 						if (valid)
 							pushChartCommand(ParsedChartCommandType::SetJPOSScroll).Param.ChangeJPOSScroll = param;
 					} break;
+					case Key::Chart_HISPEED:
+					{
+						if (!ASCII::TryParse(in, cachedHiSpeed))
+							outErrors.Push(lineIndex, "Invalid hispeed factor '%.*s'", FmtStrViewArgs(in));
+						pushChartCommand(ParsedChartCommandType::ChangeHiSpeed).Param.ChangeHiSpeed.Value = cachedHiSpeed;
+					} break;
 					case Key::Chart_Unknown: { outErrors.Push(lineIndex, "Unknown command '%.*s'", FmtStrViewArgs(token.KeyString)); } break;
 					case Key::Chart_Invalid: { outErrors.Push(lineIndex, "Invalid command '%.*s'", FmtStrViewArgs(token.KeyString)); } break;
 					default: { assert(!"Unhandled Key::Chart_ switch case despite (Key::Chart_First to Key::Chart_Last) range check"); } break;
@@ -1457,6 +1465,10 @@ namespace TJA
 				{
 					appendCommandLine(out, Key::Chart_JPOSSCROLL, std::string_view(buffer, sprintf_s(buffer, "%g %s 1", command.Param.ChangeJPOSScroll.Duration.ToSec(), command.Param.ChangeJPOSScroll.Move.toStringCompat().c_str())));
 				} break;
+				case ParsedChartCommandType::ChangeHiSpeed:
+				{
+					appendCommandLine(out, Key::Chart_HISPEED, std::string_view(buffer, sprintf_s(buffer, "%s", command.Param.ChangeHiSpeed.Value.toStringCompat().c_str())));
+				} break;
 				default: { assert(!"Unhandled ParsedChartCommandType switch case"); } break;
 				}
 			}
@@ -1506,6 +1518,13 @@ namespace TJA
 				ParsedChartCommand& tempCommand = tempBuffer.emplace_back(TempCommand { tempoChange.TimeWithinMeasure }).ParsedCommand;
 				tempCommand.Type = ParsedChartCommandType::ChangeTempo;
 				tempCommand.Param.ChangeTempo.Value = tempoChange.Tempo;
+			}
+
+			for (const ConvertedHiSpeedChange& hiSpeedChange : inMeasure.HiSpeedChanges)
+			{
+				ParsedChartCommand& tempCommand = tempBuffer.emplace_back(TempCommand{ hiSpeedChange.TimeWithinMeasure }).ParsedCommand;
+				tempCommand.Type = ParsedChartCommandType::ChangeHiSpeed;
+				tempCommand.Param.ChangeHiSpeed.Value = hiSpeedChange.HiSpeed;
 			}
 
 			for (const ConvertedScrollChange& scrollChange : inMeasure.ScrollChanges)
@@ -1783,6 +1802,13 @@ namespace TJA
 						command.Param.SetSudden.MovementOffset,
 						command.Param.SetSudden.HideRoll,
 						});
+				}
+				else if (command.Type == ParsedChartCommandType::ChangeHiSpeed)
+				{
+					currentMeasure->HiSpeedChanges.push_back(ConvertedHiSpeedChange{
+						currentTimeWithinMeasure,
+						command.Param.ChangeHiSpeed.Value,
+					});
 				}
 			}
 

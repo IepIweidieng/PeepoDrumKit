@@ -154,6 +154,16 @@ namespace PeepoDrumKit {
 		b8 IsSelected = false;
 	};
 
+	struct HiSpeedChange
+	{
+		constexpr HiSpeedChange() = default;
+		constexpr HiSpeedChange(Beat beat, Complex hiSpeed) : Beat(beat), HiSpeed(hiSpeed) {}
+
+		Beat Beat = {};
+		Complex HiSpeed = {};
+		b8 IsSelected = false;
+	};
+
 	struct TimeSignatureChange
 	{
 		constexpr TimeSignatureChange() = default;
@@ -177,6 +187,7 @@ static inline bool CheckNoOverlappingBeat(Beat lastStart, Beat lastEnd, Beat nex
 }
 
 using PeepoDrumKit::TempoChange;
+using PeepoDrumKit::HiSpeedChange;
 using PeepoDrumKit::TimeSignatureChange;
 
 template <typename T>
@@ -256,30 +267,34 @@ struct TempoMapAccelerationStructure
 {
 	// NOTE: Pre calculated beat times up to the last tempo change
 	std::vector<Time> BeatTickToTimes;
-	std::vector<i32> BeatTickToHBScrollBeatTicks;
+	std::vector<Complex> BeatTickToHBScrollBeatTicks;
 	f64 FirstTempoBPM = 0.0, LastTempoBPM = 0.0;
+	Complex FirstHiSpeed = { 0, 0 }, LastHiSpeed = { 0, 0 };
 
 	Time ConvertBeatToTimeUsingLookupTableIndexing(Beat beat) const;
 	Beat ConvertTimeToBeatUsingLookupTableBinarySearch(Time time) const;
 	Beat ConvertTimeToBeatUsingLookupTableBinarySearch(Time time, bool truncTo0) const;
-	f64 ConvertBeatAndTimeToHBScrollBeatTickUsingLookupTableIndexing(Beat beat, Time time) const;
+	Complex ConvertBeatAndTimeToHBScrollBeatTickUsingLookupTableIndexing(Beat beat, Time time) const;
 
 	Time GetLastCalculatedTime() const;
-	f64 GetLastCalculatedHBScrollBeatTick() const;
-	void Rebuild(const TempoChange* tempoChanges, size_t tempoCount);
+	Complex GetLastCalculatedHBScrollBeatTick() const;
+	void Rebuild(const TempoChange* tempoChanges, size_t tempoCount, const HiSpeedChange* hiSpeedChanges, size_t hiSpeedCount, const TimeSignatureChange* timeSignatureChanges, size_t signatureCount);
 };
 
 // NOTE: Used when no other tempo / time signature change is defined (empty list or pre-first beat)
 constexpr Tempo FallbackTempo = Tempo(120.0f);
+constexpr Complex FallbackHiSpeed = Complex(1, 0);
 constexpr TimeSignature FallbackTimeSignature = TimeSignature(4, 4);
 
 using SortedTempoChangesList = BeatSortedList<TempoChange>;
+using SortedHiSpeedChangesList = BeatSortedList<HiSpeedChange>;
 using SortedSignatureChangesList = BeatSortedList<TimeSignatureChange>;
 
 struct SortedTempoMap
 {
 	// NOTE: These must always remain sorted and only have changes with (Beat.Ticks >= 0)
 	SortedTempoChangesList Tempo;
+	SortedHiSpeedChangesList HiSpeed;
 	SortedSignatureChangesList Signature;
 	TempoMapAccelerationStructure AccelerationStructure;
 
@@ -287,11 +302,11 @@ public:
 	inline SortedTempoMap() { RebuildAccelerationStructure(); }
 
 	// NOTE: Must manually be called every time a TempoChange has been edited otherwise Beat <-> Time conversions will be incorrect
-	inline void RebuildAccelerationStructure() { AccelerationStructure.Rebuild(Tempo.data(), Tempo.size()); }
+	inline void RebuildAccelerationStructure() { AccelerationStructure.Rebuild(Tempo.data(), Tempo.size(), HiSpeed.data(), HiSpeed.size(), Signature.data(), Signature.size()); }
 	inline Time BeatToTime(Beat beat) const { return AccelerationStructure.ConvertBeatToTimeUsingLookupTableIndexing(beat); }
 	inline Beat TimeToBeat(Time time) const { return TimeToBeat(time, false); }
 	inline Beat TimeToBeat(Time time, bool truncTo0) const { return AccelerationStructure.ConvertTimeToBeatUsingLookupTableBinarySearch(time, truncTo0); }
-	inline f64 BeatAndTimeToHBScrollBeatTick(Beat beat, Time time) const { return AccelerationStructure.ConvertBeatAndTimeToHBScrollBeatTickUsingLookupTableIndexing(beat, time); }
+	inline Complex BeatAndTimeToHBScrollBeatTick(Beat beat, Time time) const { return AccelerationStructure.ConvertBeatAndTimeToHBScrollBeatTickUsingLookupTableIndexing(beat, time); }
 
 	struct ForEachBeatBarData { TimeSignature Signature; Beat Beat; i32 BarIndex; b8 IsBar; };
 	template <typename Func>

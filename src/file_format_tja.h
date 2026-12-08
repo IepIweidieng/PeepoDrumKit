@@ -123,6 +123,7 @@ namespace TJA
 		Chart_DIRECTION,
 		Chart_SUDDEN,
 		Chart_JPOSSCROLL,
+		Chart_HISPEED,
 		Chart_Unknown,
 		Count,
 
@@ -401,6 +402,7 @@ namespace TJA
 
 		SetSudden,
 		SetJPOSScroll,
+		ChangeHiSpeed,
 
 		Count
 	};
@@ -426,6 +428,7 @@ namespace TJA
 			struct { ScrollDirection Direction; } ChangeDirection;
 			struct { Time AppearanceOffset, MovementOffset; b8 HideRoll; } SetSudden;
 			struct { Time Duration; f32 MovementDistance; ScrollDirection Direction; } SetScrollTransition;
+			struct { Complex Value; } ChangeHiSpeed;
 		} Param;
 	};
 
@@ -526,6 +529,12 @@ namespace TJA
 		Tempo Tempo;
 	};
 
+	struct ConvertedHiSpeedChange
+	{
+		Beat TimeWithinMeasure;
+		Complex HiSpeed;
+	};
+
 	struct ConvertedDelayChange
 	{
 		Beat TimeWithinMeasure;
@@ -583,6 +592,7 @@ namespace TJA
 		TimeSignature TimeSignature;
 		std::vector<ConvertedNote> Notes;
 		std::vector<ConvertedTempoChange> TempoChanges;
+		std::vector<ConvertedHiSpeedChange> HiSpeedChanges;
 		std::vector<ConvertedDelayChange> DelayChanges;
 		std::vector<ConvertedScrollChange> ScrollChanges;
 		std::vector<ConvertedScrollType> ScrollTypes;

@@ -91,6 +91,7 @@ namespace PeepoDrumKit
 		GoGoTime,
 		Lyrics,
 		ScrollType,
+		HiSpeed,
 		JPOSScroll,
 		Sudden,
 		Count,
@@ -111,6 +112,7 @@ namespace PeepoDrumKit
 		"EVENT_GO_GO_TIME",
 		"EVENT_LYRICS",
 		"EVENT_SCROLL_TYPE",
+		"EVENT_HISPEED",
 		"EVENT_JPOS_SCROLL",
 		"EVENT_SUDDEN",
 	};
@@ -129,6 +131,7 @@ namespace PeepoDrumKit
 		case TimelineRowType::GoGoTime: return GenericList::GoGoRanges;
 		case TimelineRowType::Lyrics: return GenericList::Lyrics;
 		case TimelineRowType::ScrollType: return GenericList::ScrollType;
+		case TimelineRowType::HiSpeed: return GenericList::HiSpeedChanges;
 		case TimelineRowType::JPOSScroll: return GenericList::JPOSScroll;
 		case TimelineRowType::Sudden: return GenericList::Sudden;
 		default: assert(false); return GenericList::Count;
@@ -151,6 +154,7 @@ namespace PeepoDrumKit
 		case GenericList::ScrollType: return TimelineRowType::ScrollType;
 		case GenericList::JPOSScroll: return TimelineRowType::JPOSScroll;
 		case GenericList::Sudden: return TimelineRowType::Sudden;
+		case GenericList::HiSpeedChanges: return TimelineRowType::HiSpeed;
 		default: assert(false); return TimelineRowType::Count;
 		}
 	}

@@ -499,6 +499,8 @@ struct Complex {
 	constexpr Complex operator/(const Complex& other) const { return { (cpx / other.cpx) }; }
 	constexpr Complex operator*(const f32 scalar) const { return { (cpx * scalar) }; }
 	constexpr Complex operator/(const f32 scalar) const { return { (cpx / scalar) }; }
+	friend constexpr Complex operator*(const f32 scalar, const Complex& complex) { return { (complex.cpx * scalar) }; }
+	friend constexpr Complex operator/(const f32 scalar, const Complex& complex) { return { (complex.cpx / scalar) }; }
 
 	constexpr Complex& operator+=(const Complex& other) { *this = (*this + other); return *this; }
 	constexpr Complex& operator-=(const Complex& other) { *this = (*this - other); return *this; }

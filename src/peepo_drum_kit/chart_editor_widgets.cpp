@@ -658,6 +658,7 @@ namespace PeepoDrumKit
 					Gui::TextUnformatted(u8"- Fix crash when keeping the window minimized for too long since Samyuu's 2022 version");
 					Gui::TextUnformatted(u8"- Remove zoom limits in Chart Timeline");
 					Gui::TextUnformatted(u8"- Chart Duration and Song Demo Start are now directly inputtable.");
+					Gui::TextUnformatted(u8"- Support complex-valued #HISPEED from OpenTaiko 0.7.0, compatible with #HISPEED from TaikoManyGimmicks's TJA format");
 					Gui::TextUnformatted(u8"- (for the full change list, please refer to the commit history)");
 					Gui::TextUnformatted("");
 					Gui::PopFont();
@@ -1488,7 +1489,7 @@ namespace PeepoDrumKit
 					}
 				}
 
-				if (it.List == GenericList::ScrollChanges)
+				if (it.List == GenericList::ScrollChanges || it.List == GenericList::HiSpeedChanges)
 					out.BaseScrollTempo = TempoOrDefault(scrollTempoChangeIt.Next(course.TempoMap.Tempo.Sorted, out.MemberValues.BeatStart()));
 			});
 
@@ -1518,6 +1519,12 @@ namespace PeepoDrumKit
 			Tempo sharedScrollTempoImag = {};
 			Tempo mixedScrollTempoImagMin = {};
 			Tempo mixedScrollTempoImagMax = {};
+			Tempo sharedHiSpeedTempo = {};
+			Tempo mixedHiSpeedTempoMin = {};
+			Tempo mixedHiSpeedTempoMax = {};
+			Tempo sharedHiSpeedTempoImag = {};
+			Tempo mixedHiSpeedTempoImagMin = {};
+			Tempo mixedHiSpeedTempoImagMax = {};
 			b8 isAnyRegularNoteSelected = false, isAnyDrumrollNoteSelected = false, isAnyBalloonNoteSelected = false;
 			b8 areAllSelectedNotesSmall = true, areAllSelectedNotesBig = true, areAllSelectedNotesHand = true;
 			b8 perNoteTypeHasAtLeastOneSelected[EnumCount<NoteType>] = {};
@@ -1570,19 +1577,23 @@ namespace PeepoDrumKit
 								v, min, max);
 						} break;
 						case GenericMember::F32_ScrollSpeed:
+						case GenericMember::CPX_HiSpeed:
 						case GenericMember::F32_JPOSScroll:
 						{
 							min.CPX.SetRealPart(Min(min.CPX.GetRealPart(), v.CPX.GetRealPart()));
 							min.CPX.SetImaginaryPart(Min(min.CPX.GetImaginaryPart(), v.CPX.GetImaginaryPart()));
 							max.CPX.SetRealPart(Max(max.CPX.GetRealPart(), v.CPX.GetRealPart()));
 							max.CPX.SetImaginaryPart(Max(max.CPX.GetImaginaryPart(), v.CPX.GetImaginaryPart()));
-							if (member == GenericMember::F32_ScrollSpeed) {
+							if (member == GenericMember::F32_ScrollSpeed || member == GenericMember::CPX_HiSpeed) {
+								auto [mixedTempoMin, mixedTempoMax, mixedTempoImagMin, mixedTempoImagMax] = (member == GenericMember::F32_ScrollSpeed) ?
+									std::tie(mixedScrollTempoMax, mixedScrollTempoMax, mixedScrollTempoImagMax, mixedScrollTempoImagMax)
+									: std::tie(mixedHiSpeedTempoMax, mixedHiSpeedTempoMax, mixedHiSpeedTempoImagMax, mixedHiSpeedTempoImagMax);
 								Tempo vTempo = ScrollSpeedToTempo(v.CPX.GetRealPart(), item.BaseScrollTempo);
-								mixedScrollTempoMin.BPM = Min(mixedScrollTempoMin.BPM, vTempo.BPM);
-								mixedScrollTempoMax.BPM = Max(mixedScrollTempoMax.BPM, vTempo.BPM);
+								mixedTempoMin.BPM = Min(mixedTempoMin.BPM, vTempo.BPM);
+								mixedTempoMax.BPM = Max(mixedTempoMax.BPM, vTempo.BPM);
 								Tempo vTempoImag = ScrollSpeedToTempo(v.CPX.GetImaginaryPart(), item.BaseScrollTempo);
-								mixedScrollTempoImagMin.BPM = Min(mixedScrollTempoImagMin.BPM, vTempoImag.BPM);
-								mixedScrollTempoImagMax.BPM = Max(mixedScrollTempoImagMax.BPM, vTempoImag.BPM);
+								mixedTempoImagMin.BPM = Min(mixedTempoImagMin.BPM, vTempoImag.BPM);
+								mixedTempoImagMax.BPM = Max(mixedTempoImagMax.BPM, vTempoImag.BPM);
 							}
 						} break;
 						case GenericMember::NoteType_V:
@@ -1630,7 +1641,7 @@ namespace PeepoDrumKit
 			{
 				if (Gui::Property::BeginTable(ImGuiTableFlags_BordersInner))
 				{
-					const cstr listTypeNames[] = { UI_Str("SELECTED_EVENTS_TEMPOS"), UI_Str("SELECTED_EVENTS_TIME_SIGNATURES"), UI_Str("EVENT_NOTES"), UI_Str("EVENT_NOTES"), UI_Str("EVENT_NOTES"), UI_Str("SELECTED_EVENTS_SCROLL_SPEEDS"), UI_Str("SELECTED_EVENTS_BAR_LINE_VISIBILITIES"), UI_Str("SELECTED_EVENTS_GO_GO_RANGES"), UI_Str("EVENT_LYRICS"), UI_Str("SELECTED_EVENTS_SCROLL_TYPES"), UI_Str("SELECTED_EVENTS_JPOS_SCROLLS"), UI_Str("SELECTED_EVENTS_SUDDEN"), };
+					const cstr listTypeNames[] = { UI_Str("SELECTED_EVENTS_TEMPOS"), UI_Str("SELECTED_EVENTS_TIME_SIGNATURES"), UI_Str("EVENT_NOTES"), UI_Str("EVENT_NOTES"), UI_Str("EVENT_NOTES"), UI_Str("SELECTED_EVENTS_SCROLL_SPEEDS"), UI_Str("SELECTED_EVENTS_BAR_LINE_VISIBILITIES"), UI_Str("SELECTED_EVENTS_GO_GO_RANGES"), UI_Str("EVENT_LYRICS"), UI_Str("SELECTED_EVENTS_SCROLL_TYPES"), UI_Str("SELECTED_EVENTS_JPOS_SCROLLS"), UI_Str("SELECTED_EVENTS_SUDDEN"), UI_Str("SELECTED_EVENTS_HISPEED"), };
 					static_assert(ArrayCount(listTypeNames) == EnumCount<GenericList>);
 
 					Gui::Property::Property([&]
@@ -1694,7 +1705,8 @@ namespace PeepoDrumKit
 					GenericMemberFlags outModifiedMembers = GenericMemberFlags_None;
 					for (const GenericMember member : { GenericMember::NoteType_V, GenericMember::I32_BalloonPopCount, GenericMember::Time_Offset,
 						GenericMember::Tempo_V, GenericMember::TimeSignature_V, GenericMember::F32_ScrollSpeed, GenericMember::B8_BarLineVisible,
-						GenericMember::I8_ScrollType, GenericMember::F32_JPOSScroll, GenericMember::F32_JPOSScrollDuration,
+						GenericMember::I8_ScrollType, GenericMember::CPX_HiSpeed,
+						GenericMember::F32_JPOSScroll, GenericMember::F32_JPOSScrollDuration,
 						GenericMember::Time_AppearanceOffset, GenericMember::Time_MovementOffset, GenericMember::B8_SuddenHideRoll,
 						}) {
 						if (!(commonAvailableMemberFlags & EnumToFlag(member)))
@@ -1880,18 +1892,33 @@ namespace PeepoDrumKit
 							});
 						} break;
 						case GenericMember::F32_ScrollSpeed:
+						case GenericMember::CPX_HiSpeed:
 						{
 							static EScrollUnit unit = EScrollUnit::Scroll;
 							size_t i_unit = EnumToIndex(unit);
 
-							b8 areAllScrollSpeedsTheSame = (commonEqualMemberFlags & EnumToFlag(member));
-							b8 areAllScrollTemposTheSame = (mixedScrollTempoMin.BPM == mixedScrollTempoMax.BPM);
-							b8 areAllScrollTemposImagTheSame = (mixedScrollTempoImagMin.BPM == mixedScrollTempoImagMax.BPM);
-							cstr labels[2] = { UI_Str("EVENT_SCROLL_SPEED"), UI_Str("EVENT_PROP_VERTICAL_SCROLL_SPEED") };
+							const auto [sharedTempo, mixedTempoMin, mixedTempoMax, sharedTempoImag, mixedTempoImagMin, mixedTempoImagMax] = (member == GenericMember::F32_ScrollSpeed) ?
+								std::tie(sharedScrollTempo, mixedScrollTempoMax, mixedScrollTempoMax, sharedScrollTempoImag, mixedScrollTempoImagMax, mixedScrollTempoImagMax)
+								: std::tie(sharedHiSpeedTempo, mixedHiSpeedTempoMax, mixedHiSpeedTempoMax, sharedHiSpeedTempoImag, mixedHiSpeedTempoImagMax, mixedHiSpeedTempoImagMax);
+
+							b8 areAllSpeedsTheSame = (commonEqualMemberFlags & EnumToFlag(member));
+							b8 areAllTemposTheSame = (mixedTempoMin.BPM == mixedTempoMax.BPM);
+							b8 areAllTemposImagTheSame = (mixedTempoImagMin.BPM == mixedTempoImagMax.BPM);
+							cstr labels[2] = {
+								(member == GenericMember::F32_ScrollSpeed) ? UI_Str("EVENT_SCROLL_SPEED") : UI_Str("EVENT_HISPEED"),
+								(member == GenericMember::F32_ScrollSpeed) ? UI_Str("EVENT_PROP_VERTICAL_SCROLL_SPEED") : UI_Str("EVENT_PROP_VERTICAL_HISPEED"),
+							};
 							MultiEditWidgetParam widgetIns[2]  = {};
 							std::function<f32(const TempChartItem&, i32)> getVs[2] = {};
 							std::function<void(TempChartItem&, f32, i32)> setVs[2] = {};
 							std::function<b8(const TempChartItem& item, f32 v, i32)> equalVss[2] = {};
+
+							auto GetSpeed = (member == GenericMember::F32_ScrollSpeed) ?
+								std::function{ [](const AllGenericMembersUnionArray& values) -> auto& { return values.ScrollSpeed(); } }
+								: std::function{ [](const AllGenericMembersUnionArray& values) -> auto& { return values.HiSpeed(); } };
+							auto GetSpeedMut = (member == GenericMember::F32_ScrollSpeed) ?
+								std::function{ [](AllGenericMembersUnionArray& values) -> auto& { return values.ScrollSpeed(); } }
+								: std::function{ [](AllGenericMembersUnionArray& values) -> auto& { return values.HiSpeed(); } };
 
 							for (size_t i = 0; i < 2; i++)
 							{
@@ -1899,44 +1926,44 @@ namespace PeepoDrumKit
 								widgetIn.EnableStepButtons = true;
 								if (i == 0)
 								{
-									getVs[i] = [&](const TempChartItem& item, ...) { return scrollUnitConvertTo[i_unit](item.MemberValues.ScrollSpeed().GetRealPart(), item.BaseScrollTempo); };
-									setVs[i] = [&](TempChartItem& item, f32 v, ...) { item.MemberValues.ScrollSpeed().SetRealPart(scrollUnitConvertFrom[i_unit](v, item.BaseScrollTempo)); };
-									equalVss[i] = [&](const TempChartItem& item, f32 v, i32) { return ApproxmiatelySame(item.MemberValues.ScrollSpeed().GetRealPart(), scrollUnitConvertFrom[i_unit](v, item.BaseScrollTempo)); };
+									getVs[i] = [&](const TempChartItem& item, ...) { return scrollUnitConvertTo[i_unit](GetSpeed(item.MemberValues).GetRealPart(), item.BaseScrollTempo); };
+									setVs[i] = [&](TempChartItem& item, f32 v, ...) { GetSpeedMut(item.MemberValues).SetRealPart(scrollUnitConvertFrom[i_unit](v, item.BaseScrollTempo)); };
+									equalVss[i] = [&](const TempChartItem& item, f32 v, i32) { return ApproxmiatelySame(GetSpeed(item.MemberValues).GetRealPart(), scrollUnitConvertFrom[i_unit](v, item.BaseScrollTempo)); };
 									switch (unit) {
 									default:
 									case EScrollUnit::Scroll:
-										widgetIn.Value.F32 = sharedValues.ScrollSpeed().GetRealPart();
-										widgetIn.HasMixedValues = !areAllScrollSpeedsTheSame;
-										widgetIn.MixedValuesMin.F32 = mixedValuesMin.ScrollSpeed().GetRealPart();
-										widgetIn.MixedValuesMax.F32 = mixedValuesMax.ScrollSpeed().GetRealPart();
+										widgetIn.Value.F32 = GetSpeed(sharedValues).GetRealPart();
+										widgetIn.HasMixedValues = !areAllSpeedsTheSame;
+										widgetIn.MixedValuesMin.F32 = GetSpeed(mixedValuesMin).GetRealPart();
+										widgetIn.MixedValuesMax.F32 = GetSpeed(mixedValuesMax).GetRealPart();
 										break;
 									case EScrollUnit::BPM:
-										widgetIn.Value.F32 = sharedScrollTempo.BPM;
-										widgetIn.HasMixedValues = !areAllScrollTemposTheSame;
-										widgetIn.MixedValuesMin.F32 = mixedScrollTempoMin.BPM;
-										widgetIn.MixedValuesMax.F32 = mixedScrollTempoMax.BPM;
+										widgetIn.Value.F32 = sharedTempo.BPM;
+										widgetIn.HasMixedValues = !areAllTemposTheSame;
+										widgetIn.MixedValuesMin.F32 = mixedTempoMin.BPM;
+										widgetIn.MixedValuesMax.F32 = mixedTempoMax.BPM;
 										break;
 									}
 									widgetIn.FormatString = std::array{"%gx", "%g BPM"}[i_unit];
 								}
 								else if (i == 1)
 								{
-									getVs[i] = [&](const TempChartItem& item, ...) { return scrollUnitConvertTo[i_unit](item.MemberValues.ScrollSpeed().GetImaginaryPart(), item.BaseScrollTempo); };
-									setVs[i] = [&](TempChartItem& item, f32 v, ...) { item.MemberValues.ScrollSpeed().SetImaginaryPart(scrollUnitConvertFrom[i_unit](v, item.BaseScrollTempo)); };
-									equalVss[i] = [&](const TempChartItem& item, f32 v, i32) { return ApproxmiatelySame(item.MemberValues.ScrollSpeed().GetImaginaryPart(), scrollUnitConvertFrom[i_unit](v, item.BaseScrollTempo)); };
+									getVs[i] = [&](const TempChartItem& item, ...) { return scrollUnitConvertTo[i_unit](GetSpeed(item.MemberValues).GetImaginaryPart(), item.BaseScrollTempo); };
+									setVs[i] = [&](TempChartItem& item, f32 v, ...) { GetSpeedMut(item.MemberValues).SetImaginaryPart(scrollUnitConvertFrom[i_unit](v, item.BaseScrollTempo)); };
+									equalVss[i] = [&](const TempChartItem& item, f32 v, i32) { return ApproxmiatelySame(GetSpeed(item.MemberValues).GetImaginaryPart(), scrollUnitConvertFrom[i_unit](v, item.BaseScrollTempo)); };
 									switch (unit) {
 									default:
 									case EScrollUnit::Scroll:
-										widgetIn.Value.F32 = sharedValues.ScrollSpeed().GetImaginaryPart();
-										widgetIn.HasMixedValues = !areAllScrollSpeedsTheSame;
-										widgetIn.MixedValuesMin.F32 = mixedValuesMin.ScrollSpeed().GetImaginaryPart();
-										widgetIn.MixedValuesMax.F32 = mixedValuesMax.ScrollSpeed().GetImaginaryPart();
+										widgetIn.Value.F32 = GetSpeed(sharedValues).GetImaginaryPart();
+										widgetIn.HasMixedValues = !areAllSpeedsTheSame;
+										widgetIn.MixedValuesMin.F32 = GetSpeed(mixedValuesMin).GetImaginaryPart();
+										widgetIn.MixedValuesMax.F32 = GetSpeed(mixedValuesMax).GetImaginaryPart();
 										break;
 									case EScrollUnit::BPM:
-										widgetIn.Value.F32 = sharedScrollTempoImag.BPM;
-										widgetIn.HasMixedValues = !areAllScrollTemposImagTheSame;
-										widgetIn.MixedValuesMin.F32 = mixedScrollTempoImagMin.BPM;
-										widgetIn.MixedValuesMax.F32 = mixedScrollTempoImagMax.BPM;
+										widgetIn.Value.F32 = sharedTempoImag.BPM;
+										widgetIn.HasMixedValues = !areAllTemposImagTheSame;
+										widgetIn.MixedValuesMin.F32 = mixedTempoImagMin.BPM;
+										widgetIn.MixedValuesMax.F32 = mixedTempoImagMax.BPM;
 										break;
 									}
 									widgetIn.FormatString = std::array{ "%gix", "%gi BPM" }[i_unit];
@@ -1959,10 +1986,11 @@ namespace PeepoDrumKit
 									valueWasChanged = true;
 							}
 
-							Gui::Property::PropertyTextValueFunc(UI_Str("EVENT_SCROLL_SPEED_UNIT"), [&]
+							cstr labelUnit = (member == GenericMember::F32_ScrollSpeed) ? UI_Str("EVENT_SCROLL_SPEED_UNIT") : UI_Str("EVENT_HISPEED_UNIT");
+							Gui::Property::PropertyTextValueFunc(labelUnit, [&]
 							{
 								Gui::SetNextItemWidth(-1);
-								Gui::ComboEnum("##ScrollSpeedUnit", &unit, scrollUnitNames);
+								Gui::ComboEnum("##HiSpeedUnit", &unit, scrollUnitNames); // shared unit
 							});
 						} break;
 						case GenericMember::Time_Offset:
@@ -2899,6 +2927,68 @@ namespace PeepoDrumKit
 						Gui::PopID();
 				});
 
+				const HiSpeedChange* hiSpeedChangeChangeAtCursor = course.TempoMap.HiSpeed.TryFindLastAtBeat(cursorBeat);
+				const Complex hiSpeedAtCursor = (hiSpeedChangeChangeAtCursor != nullptr) ? hiSpeedChangeChangeAtCursor->HiSpeed : FallbackEvent<HiSpeedChange>.HiSpeed;
+				auto insertOrUpdateCursorHiSpeedChange = [&](Complex newHiSpeed)
+				{
+					if (hiSpeedChangeChangeAtCursor == nullptr || hiSpeedChangeChangeAtCursor->Beat != cursorBeat)
+						context.Undo.Execute<Commands::AddHiSpeedChange>(&course, &course.TempoMap, HiSpeedChange{ cursorBeat, newHiSpeed });
+					else
+						context.Undo.Execute<Commands::UpdateHiSpeedChange>(&course, &course.TempoMap, HiSpeedChange{ cursorBeat, newHiSpeed });
+				};
+
+				Gui::Property::Property([&]
+				{
+					Gui::BeginDisabled(disableEditingAtPlayCursor);
+					Gui::SetNextItemWidth(-1.0f);
+					if (f32 v = hiSpeedAtCursor.GetRealPart(); DragLabelInUnit(UI_Str("EVENT_HISPEED"), &v, unit, tempoAtCursor))
+						insertOrUpdateCursorHiSpeedChange(Complex(v, hiSpeedAtCursor.GetImaginaryPart()));
+					Gui::EndDisabled();
+				});
+				Gui::Property::Value([&]
+				{
+					Gui::BeginDisabled(disableEditingAtPlayCursor);
+					Gui::SetNextItemWidth(-1.0f); Gui::SameLineMultiWidget(3, [&](const Gui::MultiWidgetIt& i)
+					{
+						if (i.Index == 0)
+						{
+							if (f32 v = hiSpeedAtCursor.GetRealPart(); SpinInUnit("##HiSpeedAtCursor", &v, unit, "%g", tempoAtCursor))
+								insertOrUpdateCursorHiSpeedChange(Complex(v, hiSpeedAtCursor.GetImaginaryPart()));
+						}
+						else if (i.Index == 1)
+						{
+							if (f32 v = hiSpeedAtCursor.GetImaginaryPart(); SpinInUnit("##HiSpeedAtCursorImag", &v, unit, "%gi", tempoAtCursor))
+								insertOrUpdateCursorHiSpeedChange(Complex(hiSpeedAtCursor.GetRealPart(), v));
+						}
+						else if (i.Index == 2)
+						{
+							Gui::ComboEnum("##HiSpeedUnit", &unit, scrollUnitNames); // unit shared with scroll speed
+						}
+						return false;
+					});
+
+					Gui::PushID(&course.TempoMap.HiSpeed);
+					if (!disallowRemoveButton && hiSpeedChangeChangeAtCursor != nullptr && hiSpeedChangeChangeAtCursor->Beat == cursorBeat)
+					{
+						if (Gui::Button(UI_WindowName("ACT_EVENT_REMOVE"), { getInsertButtonWidth(), 0.0f }))
+							context.Undo.Execute<Commands::RemoveHiSpeedChange>(&course, &course.TempoMap, cursorBeat);
+					}
+					else
+					{
+						if (Gui::Button(UI_WindowName("ACT_EVENT_ADD"), { getInsertButtonWidth(), 0.0f }))
+							insertOrUpdateCursorHiSpeedChange(hiSpeedAtCursor);
+					}
+					Gui::EndDisabled();
+
+					Gui::SameLine(0, Gui::GetStyle().ItemInnerSpacing.x);
+					Gui::BeginDisabled(!isAnyItemNotInListSelected[EnumToIndex(GenericList::HiSpeedChanges)]);
+					if (SpriteButton(UI_WindowName("ACT_EVENT_INSERT_AT_SELECTED_ITEMS"), context, SprID::Timeline_Icon_InsertAtSelectedItems, { Gui::GetFrameHeight(), Gui::GetFrameHeight() }))
+						timeline.ExecuteConvertSelectionToEvents<GenericList::HiSpeedChanges>(context);
+					Gui::EndDisabled();
+
+					Gui::PopID();
+				});
+
 				const JPOSScrollChange* JPOSScrollChangeAtCursor = course.JPOSScrollChanges.TryFindLastAtBeat(cursorBeat);
 				const Complex JPOSScrollMoveAtCursor = (JPOSScrollChangeAtCursor != nullptr) ? JPOSScrollChangeAtCursor->Move : FallbackEvent<JPOSScrollChange>.Move;
 				const f32 JPOSScrollDurationAtCursor = (JPOSScrollChangeAtCursor != nullptr) ? JPOSScrollChangeAtCursor->Duration : FallbackEvent<JPOSScrollChange>.Duration;
@@ -2911,79 +3001,79 @@ namespace PeepoDrumKit
 				};
 
 				Gui::Property::Property([&]
-					{
-						Gui::BeginDisabled(disableEditingAtPlayCursor);
-						Gui::SetNextItemWidth(-1.0f);
-						if (Complex v = JPOSScrollMoveAtCursor;
-							GuiDragLabel(UI_Str("EVENT_JPOS_SCROLL"), &reinterpret_cast<f32*>(&(v.cpx))[0], 0.5f, MinJPOSScrollMove, MaxJPOSScrollMove, ImGuiSliderFlags_AlwaysClamp))
-							insertOrUpdateCursorJPOSScrollChange(v, JPOSScrollDurationAtCursor);
-						Gui::EndDisabled();
-					});
+				{
+					Gui::BeginDisabled(disableEditingAtPlayCursor);
+					Gui::SetNextItemWidth(-1.0f);
+					if (Complex v = JPOSScrollMoveAtCursor;
+						GuiDragLabel(UI_Str("EVENT_JPOS_SCROLL"), &reinterpret_cast<f32*>(&(v.cpx))[0], 0.5f, MinJPOSScrollMove, MaxJPOSScrollMove, ImGuiSliderFlags_AlwaysClamp))
+						insertOrUpdateCursorJPOSScrollChange(v, JPOSScrollDurationAtCursor);
+					Gui::EndDisabled();
+				});
 				Gui::Property::Value([&]
-					{
-						const b8 hasRangeSelection = context.RangeSelection.IsActiveAndHasEnd();
+				{
+					const b8 hasRangeSelection = context.RangeSelection.IsActiveAndHasEnd();
 
-						Gui::BeginDisabled(disableEditingAtPlayCursor);
-						Gui::SetNextItemWidth(-1.0f); Gui::SameLineMultiWidget(2, [&](const Gui::MultiWidgetIt& i)
+					Gui::BeginDisabled(disableEditingAtPlayCursor);
+					Gui::SetNextItemWidth(-1.0f); Gui::SameLineMultiWidget(2, [&](const Gui::MultiWidgetIt& i)
+						{
+							if (i.Index == 0)
 							{
-								if (i.Index == 0)
-								{
-									if (Complex v = JPOSScrollMoveAtCursor;
-										Gui::SpinFloat("##JPOSScrollMoveAtCursor", &reinterpret_cast<f32*>(&(v.cpx))[0], 1.f, 5.f, "%gpx"))
-										insertOrUpdateCursorJPOSScrollChange(
-											Complex(Clamp(v.GetRealPart(), MinJPOSScrollMove, MaxJPOSScrollMove), Clamp(v.GetImaginaryPart(), MinJPOSScrollMove, MaxJPOSScrollMove)),
-											JPOSScrollDurationAtCursor);
-								}
-								else
-								{
-									if (Complex v = JPOSScrollMoveAtCursor;
-										Gui::SpinFloat("##JPOSScrollMoveCursorImag", &reinterpret_cast<f32*>(&(v.cpx))[1], 1.f, 5.f, "%gipx"))
-										insertOrUpdateCursorJPOSScrollChange(
-											Complex(Clamp(v.GetRealPart(), MinJPOSScrollMove, MaxJPOSScrollMove), Clamp(v.GetImaginaryPart(), MinJPOSScrollMove, MaxJPOSScrollMove)),
-											JPOSScrollDurationAtCursor);
-								}
-								return false;
-							});
+								if (Complex v = JPOSScrollMoveAtCursor;
+									Gui::SpinFloat("##JPOSScrollMoveAtCursor", &reinterpret_cast<f32*>(&(v.cpx))[0], 1.f, 5.f, "%gpx"))
+									insertOrUpdateCursorJPOSScrollChange(
+										Complex(Clamp(v.GetRealPart(), MinJPOSScrollMove, MaxJPOSScrollMove), Clamp(v.GetImaginaryPart(), MinJPOSScrollMove, MaxJPOSScrollMove)),
+										JPOSScrollDurationAtCursor);
+							}
+							else
+							{
+								if (Complex v = JPOSScrollMoveAtCursor;
+									Gui::SpinFloat("##JPOSScrollMoveCursorImag", &reinterpret_cast<f32*>(&(v.cpx))[1], 1.f, 5.f, "%gipx"))
+									insertOrUpdateCursorJPOSScrollChange(
+										Complex(Clamp(v.GetRealPart(), MinJPOSScrollMove, MaxJPOSScrollMove), Clamp(v.GetImaginaryPart(), MinJPOSScrollMove, MaxJPOSScrollMove)),
+										JPOSScrollDurationAtCursor);
+							}
+							return false;
+						});
 
-						Gui::SetNextItemWidth(getInsertButtonWidth());
-						if (f32 v = JPOSScrollDurationAtCursor;
-							Gui::SpinFloat("##JPOSScrollDurationAtCursor", &v, .1f, .5f, "%gs"))
+					Gui::SetNextItemWidth(getInsertButtonWidth());
+					if (f32 v = JPOSScrollDurationAtCursor;
+						Gui::SpinFloat("##JPOSScrollDurationAtCursor", &v, .1f, .5f, "%gs"))
+						insertOrUpdateCursorJPOSScrollChange(
+							JPOSScrollMoveAtCursor, Clamp(v, MinJPOSScrollDuration, MaxJPOSScrollDuration)
+						);
+
+					Gui::PushID(&course.JPOSScrollChanges);
+					Gui::SameLine(0, Gui::GetStyle().ItemInnerSpacing.x);
+					Gui::BeginDisabled(!hasRangeSelection);
+					if (SpriteButton(UI_WindowName("ACT_EVENT_SET_FROM_RANGE_SELECTION"), context, SprID::Timeline_Icon_SetFromRangeSelection, { Gui::GetFrameHeight(), Gui::GetFrameHeight() }))
+					{
+						insertOrUpdateCursorJPOSScrollChange(
+							JPOSScrollMoveAtCursor, Clamp(context.GetRangeSelectionDuration().ToSec_F32(), MinJPOSScrollDuration, MaxJPOSScrollDuration)
+						);
+					}
+					Gui::EndDisabled();
+					if (!disallowRemoveButton && JPOSScrollChangeAtCursor != nullptr && JPOSScrollChangeAtCursor->BeatTime == cursorBeat)
+					{
+						if (Gui::Button(UI_WindowName("ACT_EVENT_REMOVE"), { getInsertButtonWidth(), 0.0f }))
+							context.Undo.Execute<Commands::RemoveJPOSScroll>(&course, &course.JPOSScrollChanges, cursorBeat);
+					}
+					else
+					{
+						if (Gui::Button(UI_WindowName("ACT_EVENT_ADD"), { getInsertButtonWidth(), 0.0f }))
 							insertOrUpdateCursorJPOSScrollChange(
-								JPOSScrollMoveAtCursor, Clamp(v, MinJPOSScrollDuration, MaxJPOSScrollDuration)
-							);
+								JPOSScrollMoveAtCursor,
+								JPOSScrollDurationAtCursor);
+					}
+					Gui::EndDisabled();
 
-						Gui::PushID(&course.JPOSScrollChanges);
-						Gui::SameLine(0, Gui::GetStyle().ItemInnerSpacing.x);
-						Gui::BeginDisabled(!hasRangeSelection);
-						if (SpriteButton(UI_WindowName("ACT_EVENT_SET_FROM_RANGE_SELECTION"), context, SprID::Timeline_Icon_SetFromRangeSelection, { Gui::GetFrameHeight(), Gui::GetFrameHeight() }))
-						{
-							insertOrUpdateCursorJPOSScrollChange(
-								JPOSScrollMoveAtCursor, Clamp(context.GetRangeSelectionDuration().ToSec_F32(), MinJPOSScrollDuration, MaxJPOSScrollDuration)
-							);
-						}
-						Gui::EndDisabled();
-						if (!disallowRemoveButton && JPOSScrollChangeAtCursor != nullptr && JPOSScrollChangeAtCursor->BeatTime == cursorBeat)
-						{
-							if (Gui::Button(UI_WindowName("ACT_EVENT_REMOVE"), { getInsertButtonWidth(), 0.0f }))
-								context.Undo.Execute<Commands::RemoveJPOSScroll>(&course, &course.JPOSScrollChanges, cursorBeat);
-						}
-						else
-						{
-							if (Gui::Button(UI_WindowName("ACT_EVENT_ADD"), { getInsertButtonWidth(), 0.0f }))
-								insertOrUpdateCursorJPOSScrollChange(
-									JPOSScrollMoveAtCursor,
-									JPOSScrollDurationAtCursor);
-						}
-						Gui::EndDisabled();
+					Gui::SameLine(0, Gui::GetStyle().ItemInnerSpacing.x);
+					Gui::BeginDisabled(!isAnyItemNotInListSelected[EnumToIndex(GenericList::JPOSScroll)]);
+					if (SpriteButton(UI_WindowName("ACT_EVENT_INSERT_AT_SELECTED_ITEMS"), context, SprID::Timeline_Icon_InsertAtSelectedItems, { Gui::GetFrameHeight(), Gui::GetFrameHeight() }))
+						timeline.ExecuteConvertSelectionToEvents<GenericList::JPOSScroll>(context);
+					Gui::EndDisabled();
 
-						Gui::SameLine(0, Gui::GetStyle().ItemInnerSpacing.x);
-						Gui::BeginDisabled(!isAnyItemNotInListSelected[EnumToIndex(GenericList::JPOSScroll)]);
-						if (SpriteButton(UI_WindowName("ACT_EVENT_INSERT_AT_SELECTED_ITEMS"), context, SprID::Timeline_Icon_InsertAtSelectedItems, { Gui::GetFrameHeight(), Gui::GetFrameHeight() }))
-							timeline.ExecuteConvertSelectionToEvents<GenericList::JPOSScroll>(context);
-						Gui::EndDisabled();
-
-						Gui::PopID();
-					});
+					Gui::PopID();
+				});
 
 				const SuddenChange* SuddenChangeAtCursor = course.SuddenChanges.TryFindLastAtBeat(cursorBeat);
 				const Time SuddenAppearanceOffsetAtCursor = (SuddenChangeAtCursor != nullptr) ? SuddenChangeAtCursor->AppearanceOffset : FallbackEvent<SuddenChange>.AppearanceOffset;

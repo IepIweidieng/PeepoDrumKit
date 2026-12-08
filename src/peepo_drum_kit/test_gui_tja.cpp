@@ -55,6 +55,7 @@ namespace PeepoDrumKit
 		"Change Direction",
 		"Set Sudden",
 		"Set Scroll Transition",
+		"Change Hi-Speed",
 	};
 	static_assert(ArrayCount(TJAParsedChartCommandTypeNames) == EnumCount<TJA::ParsedChartCommandType>);
 
@@ -437,6 +438,7 @@ namespace PeepoDrumKit
 							case TJA::ParsedChartCommandType::ChangeDirection: {} break;
 							case TJA::ParsedChartCommandType::SetJPOSScroll: {} break;
 							case TJA::ParsedChartCommandType::SetSudden: {} break;
+							case TJA::ParsedChartCommandType::ChangeHiSpeed: {} break;
 							default: {} break;
 							}
 

@@ -53,12 +53,14 @@ namespace PeepoDrumKit
 
 		template <typename TEvent> struct ChartCourseListTypeHelper { using type = BeatSortedList<TEvent>; };
 		template <> struct ChartCourseListTypeHelper<TempoChange> { using type = SortedTempoMap; };
+		template <> struct ChartCourseListTypeHelper<HiSpeedChange> { using type = SortedTempoMap; };
 		template <> struct ChartCourseListTypeHelper<TimeSignatureChange> { using type = SortedTempoMap; };
 
 		template <typename TEvent> using ChartCourseListType = typename ChartCourseListTypeHelper<TEvent>::type;
 
 		template <typename TEvent> struct TempoMapMemberPointerHelper { constexpr static auto value = nullptr; };
 		template <> struct TempoMapMemberPointerHelper<TempoChange> { constexpr static auto value = &SortedTempoMap::Tempo; };
+		template <> struct TempoMapMemberPointerHelper<HiSpeedChange> { constexpr static auto value = &SortedTempoMap::HiSpeed; };
 		template <> struct TempoMapMemberPointerHelper<TimeSignatureChange> { constexpr static auto value = &SortedTempoMap::Signature; };
 
 		template <typename TEvent>
@@ -71,6 +73,11 @@ namespace PeepoDrumKit
 				return (std::forward<TMap>(MapOrList).*EventList); // member access; ()-enclosed for returning reference
 			else
 				return std::forward<TMap>(MapOrList);
+		}
+
+		constexpr b8 NeedRebuildAccelerationStructureOnRefresh(GenericList list)
+		{
+			return (list == GenericList::TempoChanges) || (list == GenericList::HiSpeedChanges);
 		}
 
 		// Generic commands
@@ -313,6 +320,11 @@ namespace PeepoDrumKit
 		using RemoveTempoChange = RemoveSingleChartEvent<TempoChange>;
 		using UpdateTempoChange = UpdateSingleChartEvent<TempoChange>;
 		using AddTimeSignatureChange = AddSingleChartEvent<TimeSignatureChange>;
+
+		using AddHiSpeedChange = AddSingleChartEvent<HiSpeedChange>;
+		using AddMultipleHiSpeedChanges = AddMultipleChartEvents<HiSpeedChange>;
+		using RemoveHiSpeedChange = RemoveSingleChartEvent<HiSpeedChange>;
+		using UpdateHiSpeedChange = UpdateSingleChartEvent<HiSpeedChange>;
 
 		using RemoveTimeSignatureChange = RemoveSingleChartEvent<TimeSignatureChange>;
 		using UpdateTimeSignatureChange = UpdateSingleChartEvent<TimeSignatureChange>;
@@ -561,7 +573,7 @@ namespace PeepoDrumKit
 			{
 				for (const auto& data : newData) {
 					NewData[static_cast<size_t>(data.List)].InsertOrUpdate(data); // merge new data
-					if (data.List == GenericList::TempoChanges)
+					if (NeedRebuildAccelerationStructureOnRefresh(data.List))
 						UpdateTempoMap = true;
 					else if (IsNotesList(data.List))
 						UpdateNotes = true;
@@ -610,7 +622,7 @@ namespace PeepoDrumKit
 			{
 				for (const auto& data : OldData)
 				{
-					if (data.List == GenericList::TempoChanges)
+					if (NeedRebuildAccelerationStructureOnRefresh(data.List))
 						UpdateTempoMap = true;
 					else if (IsNotesList(data.List))
 						UpdateNotes = true;
@@ -686,7 +698,7 @@ namespace PeepoDrumKit
 				{
 					const b8 success = TryGet(*Course, data.List, data.Index, data.Member, data.OldValue);
 					assert(success);
-					if (data.List == GenericList::TempoChanges)
+					if (NeedRebuildAccelerationStructureOnRefresh(data.List))
 						UpdateTempoMap = true;
 					else if (IsNotesList(data.List))
 						UpdateNotes = true;

@@ -191,6 +191,9 @@ X("EVENT_JPOS_SCROLL",								"JPOS Scroll") \
 X("EVENT_SCROLL_DISTANCE_4_BEATS_TOOLTIP",			"Scroll distance of 4 beats when scroll speed is 1x") \
 X("EVENT_SUDDEN",									"Sudden") \
 X("EVENT_SUDDEN_HIDE_ROLL",							"Hide Rolls") \
+X("EVENT_HISPEED",									"Hi-Speed") \
+X("EVENT_PROP_VERTICAL_HISPEED",					"Vertical Hi-Speed") \
+X("EVENT_HISPEED_UNIT",								"Hi-Speed Unit") \
 X("EVENT_PROP_JPOS_SCROLL_MOVE",					"JPOS Scroll Move") \
 X("EVENT_PROP_VERTICAL_JPOS_SCROLL_MOVE",			"Vertical JPOS Scroll Move") \
 X("EVENT_PROP_JPOS_SCROLL_DURATION",				"JPOS Scroll Duration") \
@@ -241,6 +244,7 @@ X("SELECTED_EVENTS_SCROLL_SPEEDS",					"Scroll Speeds") \
 X("SELECTED_EVENTS_BAR_LINE_VISIBILITIES",			"Bar Lines") \
 X("SELECTED_EVENTS_GO_GO_RANGES",					"Go-Go Ranges") \
 X("SELECTED_EVENTS_SUDDEN",							"Suddens") \
+X("SELECTED_EVENTS_HISPEED",						"Hi-Speeds") \
 X("EVENT_PROP_BAR_LINE_VISIBLE",					"Bar Line Visible") \
 X("BAR_LINE_VISIBILITY_VISIBLE",					"Visible") \
 X("BAR_LINE_VISIBILITY_HIDDEN",						"Hidden") \

@@ -79,7 +79,7 @@ Beat TempoMapAccelerationStructure::ConvertTimeToBeatUsingLookupTableBinarySearc
 
 // find the integer HBScroll beat tick by `beat`, and then interpolate or extrapolate to `time`
 // allow over-extrapolating for reproducing TaikoJiro "time offset over tempo change" behavior
-f64 TempoMapAccelerationStructure::ConvertBeatAndTimeToHBScrollBeatTickUsingLookupTableIndexing(Beat beat, Time time) const
+Complex TempoMapAccelerationStructure::ConvertBeatAndTimeToHBScrollBeatTickUsingLookupTableIndexing(Beat beat, Time time) const
 {
 	const i32 beatTickToTimesCount = static_cast<i32>(BeatTickToTimes.size());
 	const i32 totalBeatTicks = beat.Ticks;
@@ -90,11 +90,11 @@ f64 TempoMapAccelerationStructure::ConvertBeatAndTimeToHBScrollBeatTickUsingLook
 		const Time firstTickDuration = Time::FromSec((60.0 / FirstTempoBPM) / Beat::TicksPerBeat);
 
 		// NOTE: Then the time by the negative tick, this is assuming all tempo changes happen on positive ticks
-		return time / firstTickDuration;
+		return { static_cast<f32>(time / firstTickDuration), 0 };
 	}
 	else if (totalBeatTicks + 1 >= beatTickToTimesCount) // NOTE: Next tick is outside the defined tempo map
 	{
-		const f64 lastHBScrollBeatTick = GetLastCalculatedHBScrollBeatTick();
+		const Complex lastHBScrollBeatTick = GetLastCalculatedHBScrollBeatTick();
 		const Time lastTime = GetLastCalculatedTime();
 		const Time timePastLast = (time - lastTime);
 
@@ -105,7 +105,7 @@ f64 TempoMapAccelerationStructure::ConvertBeatAndTimeToHBScrollBeatTickUsingLook
 		const f64 ticks = (timePastLast / lastTickDuration);
 
 		// NOTE: And add it to the last tick
-		return (lastHBScrollBeatTick + ticks);
+		return (lastHBScrollBeatTick + LastHiSpeed * ticks);
 	}
 	else // NOTE: Use the pre calculated lookup table directly
 	{
@@ -113,8 +113,8 @@ f64 TempoMapAccelerationStructure::ConvertBeatAndTimeToHBScrollBeatTickUsingLook
 		const i32 totalBeatTicks = beat.Ticks;
 		const f64 timeLeft = BeatTickToTimes.at(totalBeatTicks).Seconds;
 		const f64 timeRight = BeatTickToTimes.at(totalBeatTicks + 1).Seconds;
-		const f64 ticksLeft = BeatTickToHBScrollBeatTicks.at(totalBeatTicks);
-		const f64 ticksRight = BeatTickToHBScrollBeatTicks.at(totalBeatTicks + 1);
+		const Complex ticksLeft = BeatTickToHBScrollBeatTicks.at(totalBeatTicks);
+		const Complex ticksRight = BeatTickToHBScrollBeatTicks.at(totalBeatTicks + 1);
 
 		return ConvertRange(timeLeft, timeRight, ticksLeft, ticksRight, time.Seconds);
 	}
@@ -125,24 +125,34 @@ Time TempoMapAccelerationStructure::GetLastCalculatedTime() const
 	return BeatTickToTimes.empty() ? Time::Zero() : BeatTickToTimes.back();
 }
 
-f64 TempoMapAccelerationStructure::GetLastCalculatedHBScrollBeatTick() const
+Complex TempoMapAccelerationStructure::GetLastCalculatedHBScrollBeatTick() const
 {
-	return BeatTickToHBScrollBeatTicks.empty() ? 0.0 : BeatTickToHBScrollBeatTicks.back();
+	return BeatTickToHBScrollBeatTicks.empty() ? Complex(0.0) : BeatTickToHBScrollBeatTicks.back();
 }
 
-void TempoMapAccelerationStructure::Rebuild(const TempoChange* tempoChanges, size_t tempoCount)
+void TempoMapAccelerationStructure::Rebuild(const TempoChange* tempoChanges, size_t tempoCount, const HiSpeedChange* hiSpeedChanges, size_t hiSpeedCount, const TimeSignatureChange* timeSignatureChanges, size_t signatureCount)
 {
 	TempoChange tempoInit = { Beat::Zero(), FallbackTempo };
 	if (tempoCount > 0 && tempoChanges[0].Beat <= Beat::Zero())
 		tempoInit = tempoChanges[0];
 
-	size_t nTickValues = (tempoCount > 0) ? tempoChanges[tempoCount - 1].Beat.Ticks + 1 : 0;
+	HiSpeedChange hiSpeedInit = { Beat::Zero(), FallbackHiSpeed };
+	if (hiSpeedCount > 0 && hiSpeedChanges[0].Beat <= Beat::Zero())
+		hiSpeedInit = hiSpeedChanges[0];
+
+	size_t nTickValues = std::max(
+		(tempoCount > 0) ? tempoChanges[tempoCount - 1].Beat.Ticks + 1 : 0,
+		(hiSpeedCount > 0) ? hiSpeedChanges[hiSpeedCount - 1].Beat.Ticks + 1 : 0);
 	BeatTickToTimes.resize(nTickValues);
 	BeatTickToHBScrollBeatTicks.resize(nTickValues);
 
 	f64 lastEndTime = 0.0;
-	i32 lastEndHBScrollBeatTick = 0;
-	for (size_t iTempoChange1to = 0; iTempoChange1to <= tempoCount; iTempoChange1to++)
+	Complex lastEndHBScrollBeatTick = { 0, 0 };
+
+	// 2-way merge algorithm
+	size_t iTempoChange1to = 0;
+	size_t iHiSpeedChange1to = 0;
+	while (iTempoChange1to <= tempoCount || iHiSpeedChange1to <= hiSpeedCount)
 	{
 		const TempoChange& tempoChange = (iTempoChange1to == 0) ? tempoInit : tempoChanges[iTempoChange1to - 1];
 
@@ -151,22 +161,40 @@ void TempoMapAccelerationStructure::Rebuild(const TempoChange* tempoChanges, siz
 		const f64 tickDuration = abs(beatDuration / Beat::TicksPerBeat);
 		const f64 tickSign = Sign(beatDuration);
 
-		const b8 isSingleOrLastTempo = (tempoCount <= 1) || (iTempoChange1to == tempoCount);
-		const size_t timesCount = isSingleOrLastTempo ? BeatTickToTimes.size() : (tempoChanges[iTempoChange1to].Beat.Ticks);
+		const HiSpeedChange& hiSpeedChange = (iHiSpeedChange1to == 0) ? hiSpeedInit : hiSpeedChanges[iHiSpeedChange1to - 1];
 
-		for (size_t i = 0, t = tempoChange.Beat.Ticks; t < timesCount; i++, t++)
+		const Complex hiSpeed = hiSpeedChange.HiSpeed;
+
+		const b8 isLastTempo = (iTempoChange1to == tempoCount);
+		const b8 isLastHiSpeed = (iHiSpeedChange1to == hiSpeedCount);
+		const auto ticksStart = std::max(tempoChange.Beat.Ticks, hiSpeedChange.Beat.Ticks);
+		const auto ticksEnd = std::min(
+			isLastTempo ? BeatTickToTimes.size() : tempoChanges[iTempoChange1to].Beat.Ticks,
+			isLastHiSpeed ? BeatTickToTimes.size() : hiSpeedChanges[iHiSpeedChange1to].Beat.Ticks);
+
+		for (size_t i = 0, t = ticksStart; t < ticksEnd; i++, t++)
 		{
 			BeatTickToTimes[t] = Time::FromSec((tickDuration * i) + lastEndTime);
-			BeatTickToHBScrollBeatTicks[t] = ((tickSign * i) + lastEndHBScrollBeatTick);
+			BeatTickToHBScrollBeatTicks[t] = (hiSpeed * (tickSign * i) + lastEndHBScrollBeatTick);
 		}
 
-		if (!isSingleOrLastTempo && timesCount > 1)
+		if (!(isLastTempo && isLastHiSpeed) && ticksEnd > 1)
 		{
-			lastEndTime = BeatTickToTimes[timesCount - 1].ToSec() + tickDuration;
-			lastEndHBScrollBeatTick = BeatTickToHBScrollBeatTicks[timesCount - 1] + tickSign;
+			lastEndTime = BeatTickToTimes[ticksEnd - 1].ToSec() + tickDuration;
+			lastEndHBScrollBeatTick = BeatTickToHBScrollBeatTicks[ticksEnd - 1] + hiSpeed * tickSign;
 		}
 
 		FirstTempoBPM = (iTempoChange1to == 1) ? bpm : FirstTempoBPM;
 		LastTempoBPM = bpm;
+
+		FirstHiSpeed = (iHiSpeedChange1to == 1) ? hiSpeed : FirstHiSpeed;
+		LastHiSpeed = hiSpeed;
+
+		if (iTempoChange1to == tempoCount && iHiSpeedChange1to == hiSpeedCount)
+			break;
+		if (!isLastTempo && tempoChanges[iTempoChange1to].Beat.Ticks == ticksEnd)
+			++iTempoChange1to;
+		if (!isLastHiSpeed && hiSpeedChanges[iHiSpeedChange1to].Beat.Ticks == ticksEnd)
+			++iHiSpeedChange1to;
 	}
 }

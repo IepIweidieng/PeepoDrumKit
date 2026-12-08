@@ -272,6 +272,9 @@ namespace PeepoDrumKit
 				for (const TJA::ConvertedTempoChange& inTempoChange : inMeasure.TempoChanges)
 					outCourse.TempoMap.Tempo.InsertOrUpdate(TempoChange(inMeasure.StartTime + inTempoChange.TimeWithinMeasure, inTempoChange.Tempo));
 
+				for (const TJA::ConvertedHiSpeedChange& inHiSpeedChange : inMeasure.HiSpeedChanges)
+					outCourse.TempoMap.HiSpeed.Sorted.push_back(HiSpeedChange{ (inMeasure.StartTime + inHiSpeedChange.TimeWithinMeasure), inHiSpeedChange.HiSpeed });
+
 				for (const TJA::ConvertedScrollChange& inScrollChange : inMeasure.ScrollChanges)
 					outCourse.ScrollChanges.Sorted.push_back(ScrollChange { (inMeasure.StartTime + inScrollChange.TimeWithinMeasure), inScrollChange.ScrollSpeed });
 
@@ -447,6 +450,13 @@ namespace PeepoDrumKit
 					outConvertedMeasure->DelayChanges.push_back(TJA::ConvertedDelayChange { (inNote.BeatTime - outConvertedMeasure->StartTime), thisNoteTimeOffset });
 					lastNoteTimeOffset = thisNoteTimeOffset;
 				}
+			}
+
+			for (const HiSpeedChange& inHiSpeed : inCourse.TempoMap.HiSpeed)
+			{
+				TJA::ConvertedMeasure* outConvertedMeasure = tryFindMeasureForBeat(outConvertedMeasures, inHiSpeed.Beat);
+				if (assert(outConvertedMeasure != nullptr); outConvertedMeasure != nullptr)
+					outConvertedMeasure->HiSpeedChanges.push_back(TJA::ConvertedHiSpeedChange{ (inHiSpeed.Beat - outConvertedMeasure->StartTime), inHiSpeed.HiSpeed });
 			}
 
 			for (const ScrollChange& inScroll : inCourse.ScrollChanges)
