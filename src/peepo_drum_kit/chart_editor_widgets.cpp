@@ -167,7 +167,7 @@ namespace PeepoDrumKit
 		return true;
 	}
 
-	template <typename T, typename MultiEditDataUnionT, expect_type_t<MultiEditDataUnionT, union MultiEditDataUnion> = true>
+	template <typename T, typename MultiEditDataUnionT, enable_for_type_t<MultiEditDataUnionT, union MultiEditDataUnion> = true>
 	constexpr decltype(auto) get(MultiEditDataUnionT&& value)
 	{
 		if constexpr (expect_type_v<T, f64, f64[]>) return (std::forward<MultiEditDataUnionT>(value).F64_V);
@@ -229,7 +229,7 @@ namespace PeepoDrumKit
 	template <ImGuiDataType_ type>
 	using ImGuiDataTypeToType = decltype(get<type>());
 
-	template <ImGuiDataType_ type, typename MultiEditDataUnionT, expect_type_t<MultiEditDataUnionT, union MultiEditDataUnion> = true>
+	template <ImGuiDataType_ type, typename MultiEditDataUnionT, enable_for_type_t<MultiEditDataUnionT, union MultiEditDataUnion> = true>
 	constexpr decltype(auto) get(MultiEditDataUnionT&& value)
 	{
 		return get<ImGuiDataTypeToType<type>>(std::forward<MultiEditDataUnionT>(value));
@@ -1298,8 +1298,8 @@ namespace PeepoDrumKit
 	template <typename HintT = keep_deduced_t, typename GetF, typename SetF, typename ClampF,
 		typename DeducedT = std::invoke_result_t<GetF, const TempChartItem&, i32>,
 		typename T = decltype(keep_or_static_cast<HintT>(std::declval<DeducedT>())),
-		expect_type_t<std::invoke_result_t<SetF, TempChartItem&, T, i32>, void> = true,
-		expect_type_t<std::invoke_result_t<ClampF, T, i32>, T, DeducedT> = true>
+		enable_for_type_t<std::invoke_result_t<SetF, TempChartItem&, T, i32>, void> = true,
+		enable_for_type_t<std::invoke_result_t<ClampF, T, i32>, T, DeducedT> = true>
 	static b8 SetPropertyMultiSelection(std::vector<TempChartItem>& SelectedItems, const MultiEditWidgetResult& widgetOut,
 		GetF&& getValue, SetF&& setValue, ClampF&& clampValue, i32 components = 1)
 	{
@@ -1345,8 +1345,8 @@ namespace PeepoDrumKit
 	template <typename HintT = keep_deduced_t, typename GetF, typename SetF, typename EqualF,
 		typename DeducedT = std::invoke_result_t<GetF, const TempChartItem&, i32>,
 		typename T = decltype(keep_or_static_cast<HintT>(std::declval<DeducedT>())),
-		expect_type_t<std::invoke_result_t<SetF, TempChartItem&, T, i32>, void> = true,
-		expect_type_t<std::invoke_result_t<EqualF, const TempChartItem&, T, i32>, b8> = true>
+		enable_for_type_t<std::invoke_result_t<SetF, TempChartItem&, T, i32>, void> = true,
+		enable_for_type_t<std::invoke_result_t<EqualF, const TempChartItem&, T, i32>, b8> = true>
 	static b8 DrawInterpolationProperty(std::string_view label, T step, T stepFast, b8 enableClamp, T minValue, T maxValue, cstr format,
 		std::vector<TempChartItem>& SelectedItems, b8 areAllValueTheSame,
 		GetF&& getValue, SetF&& setValue, EqualF&& isEqualValues, i32 component = 0)

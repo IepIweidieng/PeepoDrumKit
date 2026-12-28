@@ -9,14 +9,14 @@
 #define StrViewFmtString "%.*s"
 #define FmtStrViewArgs(stringView) static_cast<i32>(Size(stringView)), Data(stringView)
 
-template <typename CharT, expect_type_t<CharT, char> = true>
+template <typename CharT, enable_for_type_t<CharT, char> = true>
 size_t Size(CharT* str) { return std::strlen(str); }
-template <typename StrT, expect_type_t<StrT, std::string_view, std::string> = true>
+template <typename StrT, enable_for_type_t<StrT, std::string_view, std::string> = true>
 size_t Size(StrT&& str) { return std::size(str); }
 
-template <typename CharT, expect_type_t<CharT, char> = true>
+template <typename CharT, enable_for_type_t<CharT, char> = true>
 auto Data(CharT* str) { return str; }
-template <typename StrT, expect_type_t<StrT, std::string_view, std::string> = true>
+template <typename StrT, enable_for_type_t<StrT, std::string_view, std::string> = true>
 auto Data(StrT&& str) { return std::data(str); }
 
 constexpr cstr BoolToCStr(b8 value) { return value ? "true" : "false"; }
@@ -210,7 +210,7 @@ namespace ASCII
 	ControlFlow ForEachInSpaceSeparatedList(std::string_view spaceSeparatedList, Func perValueFunc) { return ForEachInCharSeparatedList(spaceSeparatedList, ' ', perValueFunc); }
 
 	// { sign, whole, point, exp, end }
-	template <typename CharT, expect_type_t<CharT, char> = true>
+	template <typename CharT, enable_for_type_t<CharT, char> = true>
 	auto DecomposeCharsFloating(CharT* begin, CharT* end)
 	{
 		if (end <= begin || tolower(*begin) == 'i' || tolower(*begin) == 'n') // inf, nan
@@ -253,7 +253,7 @@ namespace ASCII
 	constexpr size_t MaxToStringBufferSize = 256;
 
 	// for F returning std::to_chars_result
-	template <typename F, expect_type_t<std::invoke_result_t<F, char*, char*>, std::to_chars_result> = true>
+	template <typename F, enable_for_type_t<std::invoke_result_t<F, char*, char*>, std::to_chars_result> = true>
 	constexpr std::string ToStringWithFixedBufferInput(F&& to_string)
 	{
 		std::string string;
@@ -382,7 +382,7 @@ namespace ASCII
 	constexpr decltype(auto) ToString(EnumType enumValue) { return IndexOr(EnumToIndex(enumValue), EnumNames<EnumType>, ""); }
 
 	// no-op
-	template <typename StrT, expect_type_t<StrT, cstr, std::string_view, std::string> = true>
+	template <typename StrT, enable_for_type_t<StrT, cstr, std::string_view, std::string> = true>
 	StrT ToString(StrT&& in) { return in; }
 
 	// https://stackoverflow.com/questions/7035825/regular-expression-for-a-language-tag-as-defined-by-bcp47

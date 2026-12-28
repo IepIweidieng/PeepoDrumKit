@@ -140,7 +140,7 @@ namespace
 	u64 Magnitude(i64 n) { return n < 0 ? 0 - static_cast<u64>(n) : static_cast<u64>(n); }
 }
 
-template <typename BeatT, expect_type_t<BeatT, Beat, LargeBeat> = true>
+template <typename BeatT, enable_for_type_t<BeatT, Beat, LargeBeat> = true>
 std::string GetSimplifiedAddSubFractionValue(b8 isNegative, BeatT beatAbs)
 {
 	auto strValue = (isNegative ? "-" : "+") + std::to_string(beatAbs.BeatsFraction()); // always signed

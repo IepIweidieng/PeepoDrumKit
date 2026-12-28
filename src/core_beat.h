@@ -39,9 +39,9 @@ struct Beat
 	Beat operator*(i64 factor) const;
 	Beat operator/(i64 divisor) const;
 	// ensure the integer version is called
-	template <typename I, typename = std::enable_if_t<std::is_integral_v<I> && !expect_type_v<I, i64>>>
+	template <typename I, typename = std::enable_if_t<std::conjunction<std::is_integral<I>, std::negation<expect_type<I, i64>>>::value>>
 	Beat operator*(I factor) const { return *this * i64{ factor }; }
-	template <typename I, typename = std::enable_if_t<std::is_integral_v<I> && !expect_type_v<I, i64>>>
+	template <typename I, typename = std::enable_if_t<std::conjunction<std::is_integral<I>, std::negation<expect_type<I, i64>>>::value>>
 	Beat operator/(I divisor) const { return *this / i64{ divisor }; }
 	// can lost precision; prevent being implicitly called
 	Beat operator*(f64 factor) const = delete;

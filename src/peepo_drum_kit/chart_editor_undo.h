@@ -62,7 +62,7 @@ namespace PeepoDrumKit
 		template <typename TEvent>
 		using ChartCourseUndoListType = std::conditional_t<TempoMapMemberPointer<TEvent> == nullptr, BeatSortedList<TEvent>, SortedTempoMap>;
 
-		template <GenericList List, typename ChartCourseT, typename expect_type_t<ChartCourseT, ChartCourse> = true>
+		template <GenericList List, typename ChartCourseT, typename enable_for_type_t<ChartCourseT, ChartCourse> = true>
 		constexpr __forceinline decltype(auto) GetChartCourseUndoList(ChartCourseT&& course)
 		{
 			using TEvent = GenericListItemType<List>;

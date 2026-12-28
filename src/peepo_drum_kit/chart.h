@@ -804,7 +804,7 @@ namespace PeepoDrumKit
 	template <GenericMember Member>
 	constexpr __forceinline constant_wrapper_ints<Member> get(GetTagAsConstexpr_T) { return {}; }
 
-	template <GenericMember Member, typename GenericMemberUnionT, expect_type_t<GenericMemberUnionT, GenericMemberUnion> = true>
+	template <GenericMember Member, typename GenericMemberUnionT, enable_for_type_t<GenericMemberUnionT, GenericMemberUnion> = true>
 	constexpr decltype(auto) get(GenericMemberUnionT&& values)
 	{
 		if constexpr (Member == GenericMember::B8_IsSelected) return (std::forward<GenericMemberUnionT>(values).B8);
@@ -832,7 +832,7 @@ namespace PeepoDrumKit
 	template <GenericMember Member>
 	using GenericMemberType = std::remove_cv_t<std::remove_reference_t<decltype(get<Member>(std::declval<GenericMemberUnion>()))>>;
 
-	template <GenericMember Member, typename AllGenericMembersUnionArrayT, expect_type_t<AllGenericMembersUnionArrayT, struct AllGenericMembersUnionArray> = true>
+	template <GenericMember Member, typename AllGenericMembersUnionArrayT, enable_for_type_t<AllGenericMembersUnionArrayT, struct AllGenericMembersUnionArray> = true>
 	constexpr decltype(auto) get(AllGenericMembersUnionArrayT&& values)
 	{
 		return get<Member>(std::forward<AllGenericMembersUnionArrayT>(values)[Member]);
@@ -889,7 +889,7 @@ namespace PeepoDrumKit
 	// types with subset members, return `void` for unavailable members
 
 	// member accessing in decltype(), enclose by () for returning a reference
-	template <GenericMember Member, typename TempoChangeT, expect_type_t<TempoChangeT, TempoChange> = true>
+	template <GenericMember Member, typename TempoChangeT, enable_for_type_t<TempoChangeT, TempoChange> = true>
 	constexpr decltype(auto) get(TempoChangeT&& event)
 	{
 		if constexpr (Member == GenericMember::B8_IsSelected) return (std::forward<TempoChangeT>(event).IsSelected);
@@ -897,7 +897,7 @@ namespace PeepoDrumKit
 		else if constexpr (Member == GenericMember::Tempo_V) return (std::forward<TempoChangeT>(event).Tempo);
 	}
 
-	template <GenericMember Member, typename TimeSignatureChangeT, expect_type_t<TimeSignatureChangeT, TimeSignatureChange> = true>
+	template <GenericMember Member, typename TimeSignatureChangeT, enable_for_type_t<TimeSignatureChangeT, TimeSignatureChange> = true>
 	constexpr decltype(auto) get(TimeSignatureChangeT&& event)
 	{
 		if constexpr (Member == GenericMember::B8_IsSelected) return (std::forward<TimeSignatureChangeT>(event).IsSelected);
@@ -905,7 +905,7 @@ namespace PeepoDrumKit
 		else if constexpr (Member == GenericMember::TimeSignature_V) return (std::forward<TimeSignatureChangeT>(event).Signature);
 	}
 
-	template <GenericMember Member, typename NoteT, expect_type_t<NoteT, Note> = true>
+	template <GenericMember Member, typename NoteT, enable_for_type_t<NoteT, Note> = true>
 	constexpr decltype(auto) get(NoteT&& event)
 	{
 		if constexpr (Member == GenericMember::B8_IsSelected) return (std::forward<NoteT>(event).IsSelected);
@@ -916,7 +916,7 @@ namespace PeepoDrumKit
 		else if constexpr (Member == GenericMember::NoteType_V) return (std::forward<NoteT>(event).Type);
 	}
 
-	template <GenericMember Member, typename ScrollChangeT, expect_type_t<ScrollChangeT, ScrollChange> = true>
+	template <GenericMember Member, typename ScrollChangeT, enable_for_type_t<ScrollChangeT, ScrollChange> = true>
 	constexpr decltype(auto) get(ScrollChangeT&& event)
 	{
 		if constexpr (Member == GenericMember::B8_IsSelected) return (std::forward<ScrollChangeT>(event).IsSelected);
@@ -924,7 +924,7 @@ namespace PeepoDrumKit
 		else if constexpr (Member == GenericMember::Beat_Start) return (std::forward<ScrollChangeT>(event).BeatTime);
 	}
 
-	template <GenericMember Member, typename BarLineChangeT, expect_type_t<BarLineChangeT, BarLineChange> = true>
+	template <GenericMember Member, typename BarLineChangeT, enable_for_type_t<BarLineChangeT, BarLineChange> = true>
 	constexpr decltype(auto) get(BarLineChangeT&& event)
 	{
 		if constexpr (Member == GenericMember::B8_IsSelected) return (std::forward<BarLineChangeT>(event).IsSelected);
@@ -932,7 +932,7 @@ namespace PeepoDrumKit
 		else if constexpr (Member == GenericMember::Beat_Start) return (std::forward<BarLineChangeT>(event).BeatTime);
 	}
 
-	template <GenericMember Member, typename GoGoRangeT, expect_type_t<GoGoRangeT, GoGoRange> = true>
+	template <GenericMember Member, typename GoGoRangeT, enable_for_type_t<GoGoRangeT, GoGoRange> = true>
 	constexpr decltype(auto) get(GoGoRangeT&& event)
 	{
 		if constexpr (Member == GenericMember::B8_IsSelected) return (std::forward<GoGoRangeT>(event).IsSelected);
@@ -940,7 +940,7 @@ namespace PeepoDrumKit
 		else if constexpr (Member == GenericMember::Beat_Duration) return (std::forward<GoGoRangeT>(event).BeatDuration);
 	}
 
-	template <GenericMember Member, typename LyricChangeT, expect_type_t<LyricChangeT, LyricChange> = true>
+	template <GenericMember Member, typename LyricChangeT, enable_for_type_t<LyricChangeT, LyricChange> = true>
 	constexpr decltype(auto) get(LyricChangeT&& event)
 	{
 		if constexpr (Member == GenericMember::B8_IsSelected) return (std::forward<LyricChangeT>(event).IsSelected);
@@ -948,7 +948,7 @@ namespace PeepoDrumKit
 		else if constexpr (Member == GenericMember::CStr_Lyric) return (std::forward<LyricChangeT>(event).Lyric);
 	}
 
-	template <GenericMember Member, typename T, expect_type_t<T, GameTypeChange> = true>
+	template <GenericMember Member, typename T, enable_for_type_t<T, GameTypeChange> = true>
 	constexpr decltype(auto) get(T&& event)
 	{
 		if constexpr (Member == GenericMember::B8_IsSelected) return (std::forward<T>(event).IsSelected);
@@ -956,7 +956,7 @@ namespace PeepoDrumKit
 		else if constexpr (Member == GenericMember::Beat_Start) return (std::forward<T>(event).BeatTime);
 	}
 
-	template <GenericMember Member, typename ScrollTypeT, expect_type_t<ScrollTypeT, ScrollType> = true>
+	template <GenericMember Member, typename ScrollTypeT, enable_for_type_t<ScrollTypeT, ScrollType> = true>
 	constexpr decltype(auto) get(ScrollTypeT&& event)
 	{
 		if constexpr (Member == GenericMember::B8_IsSelected) return (std::forward<ScrollTypeT>(event).IsSelected);
@@ -964,7 +964,7 @@ namespace PeepoDrumKit
 		else if constexpr (Member == GenericMember::Beat_Start) return (std::forward<ScrollTypeT>(event).BeatTime);
 	}
 
-	template <GenericMember Member, typename SuddenChangeT, expect_type_t<SuddenChangeT, SuddenChange> = true>
+	template <GenericMember Member, typename SuddenChangeT, enable_for_type_t<SuddenChangeT, SuddenChange> = true>
 	constexpr decltype(auto) get(SuddenChangeT&& event)
 	{
 		if constexpr (Member == GenericMember::B8_IsSelected) return (std::forward<SuddenChangeT>(event).IsSelected);
@@ -974,7 +974,7 @@ namespace PeepoDrumKit
 		else if constexpr (Member == GenericMember::Beat_Start) return (std::forward<SuddenChangeT>(event).BeatTime);
 	}
 
-	template <GenericMember Member, typename JPOSScrollChangeT, expect_type_t<JPOSScrollChangeT, JPOSScrollChange> = true>
+	template <GenericMember Member, typename JPOSScrollChangeT, enable_for_type_t<JPOSScrollChangeT, JPOSScrollChange> = true>
 	constexpr decltype(auto) get(JPOSScrollChangeT&& event)
 	{
 		if constexpr (Member == GenericMember::B8_IsSelected) return (std::forward<JPOSScrollChangeT>(event).IsSelected);
@@ -983,7 +983,7 @@ namespace PeepoDrumKit
 		else if constexpr (Member == GenericMember::Beat_Start) return (std::forward<JPOSScrollChangeT>(event).BeatTime);
 	}
 
-	template <GenericMember Member, typename HiSpeedChangeT, expect_type_t<HiSpeedChangeT, HiSpeedChange> = true>
+	template <GenericMember Member, typename HiSpeedChangeT, enable_for_type_t<HiSpeedChangeT, HiSpeedChange> = true>
 	constexpr decltype(auto) get(HiSpeedChangeT&& event)
 	{
 		if constexpr (Member == GenericMember::B8_IsSelected) return (std::forward<HiSpeedChangeT>(event).IsSelected);
@@ -1020,7 +1020,10 @@ namespace PeepoDrumKit
 	constexpr b8 has_get_type_v = has_get_type_t<T, Tag>::value;
 
 	template <typename T, GenericMember Member>
-	constexpr b8 IsMemberAvailable = (has_get_v<T, Member> || expect_type_v<T, GenericMemberType<Member>>) && !std::is_void_v<decltype(get_or_forward<Member>(std::declval<T>()))>;
+	constexpr b8 IsMemberAvailable = std::disjunction_v<has_get_t<T, Member>, std::conjunction<
+		expect_type<T, GenericMemberType<Member>>,
+		std::negation<std::is_void<decltype(get_or_forward<Member>(std::declval<T>()))>>
+	>>;
 
 	// Apply `action` on `args` resolved by `member` if available, otherwise return `vDefault` on nothing if valid, otherwise return `vError`
 	// If `TRet` is not specified, all of `action`'s possible return values, `vDefault`, and `vError` must have the same type
@@ -1031,7 +1034,7 @@ namespace PeepoDrumKit
 		switch (member) {
 #define X(_Member) { \
 		case (_Member): \
-			if constexpr ((... && IsMemberAvailable<TCastedArgs, (_Member)>)) \
+			if constexpr (std::conjunction_v<std::bool_constant<IsMemberAvailable<TCastedArgs, (_Member)>>...>) \
 				return keep_or_static_cast<TRet>(action(get_or_forward<(_Member)>(std::forward<TCastedArgs>(args))...)); \
 			else \
 				return keep_or_static_cast<TRet>(vDefault); \
@@ -1086,19 +1089,19 @@ namespace PeepoDrumKit
 			std::forward<decltype(event)>(event), std::forward<Args>(args)...);
 	}
 
-	template <GenericMember Member, typename FAction, typename GenericMemberUnionT, expect_type_t<GenericMemberUnionT, GenericMemberUnion, AllGenericMembersUnionArray> = true, typename... Args>
+	template <GenericMember Member, typename FAction, typename GenericMemberUnionT, enable_for_type_t<GenericMemberUnionT, GenericMemberUnion, AllGenericMembersUnionArray> = true, typename... Args>
 	constexpr __forceinline b8 TryDo(FAction&& action, GenericMemberUnionT&& value, Args&&... args)
 	{
 		return TryDoImpl<Member>(std::forward<FAction>(action), std::forward<decltype(value)>(value), get_or_forward<Member>(std::forward<Args>(args)...));
 	}
 
-	template <typename FAction, typename GenericMemberUnionT, expect_type_t<GenericMemberUnionT, GenericMemberUnion, AllGenericMembersUnionArray> = true, typename... Args>
+	template <typename FAction, typename GenericMemberUnionT, enable_for_type_t<GenericMemberUnionT, GenericMemberUnion, AllGenericMembersUnionArray> = true, typename... Args>
 	constexpr __forceinline b8 TryDo(FAction&& action, GenericMemberUnionT&& value, GenericMember member, Args&&... args)
 	{
 		return TryDoImpl(std::forward<FAction>(action), std::forward<decltype(value)>(value), member, std::forward<Args>(args)...);
 	}
 
-	template <GenericMember Member, typename GenericListStructT, expect_type_t<GenericListStructT, struct GenericListStruct> = true, typename FAction, typename... Args>
+	template <GenericMember Member, typename GenericListStructT, enable_for_type_t<GenericListStructT, struct GenericListStruct> = true, typename FAction, typename... Args>
 	constexpr b8 TryDo(FAction&& action, GenericListStructT&& in, GenericList list, Args&&...args)
 	{
 		return ApplySingleGenericList(list,
@@ -1109,7 +1112,7 @@ namespace PeepoDrumKit
 			in);
 	}
 
-	template <typename GenericListStructT, expect_type_t<GenericListStructT, struct GenericListStruct> = true, typename FAction, typename... Args>
+	template <typename GenericListStructT, enable_for_type_t<GenericListStructT, struct GenericListStruct> = true, typename FAction, typename... Args>
 	constexpr b8 TryDo(FAction&& action, GenericListStructT&& in, GenericList list, GenericMember member, Args&&...args)
 	{
 		return ApplySingleGenericList(list,
@@ -1121,17 +1124,20 @@ namespace PeepoDrumKit
 	}
 
 	// need to be lambdas to be used as arguments with to-be-deduced parameter types (not needed since C++20)
-	constexpr auto GetGeneric = [&](auto&& typedMember, auto& typedOutValue)
+	constexpr auto GetGeneric = [](auto&& typedMember, auto& typedOutValue)
 	{
-		if constexpr (expect_type_v<decltype(typedMember), std::string> && !expect_type_v<decltype(typedOutValue), std::string>) // for GenericMember::CStr_Lyric
+		using TMember = decltype(typedMember);
+		using TValue = decltype(typedOutValue);
+		if constexpr (std::conjunction_v<expect_type<TMember, std::string>, std::negation<expect_type<TValue, std::string>>>) // for GenericMember::CStr_Lyric
 			typedOutValue = typedMember.data();
 		else
 			typedOutValue = static_cast<std::remove_reference_t<decltype(typedOutValue)>>(typedMember);
 	};
 
-	constexpr auto SetGeneric = [&](auto& typedMember, auto&& typedInValue)
+	constexpr auto SetGeneric = [](auto& typedMember, auto&& typedInValue)
 	{
-		typedMember = static_cast<std::remove_reference_t<decltype(typedMember)>>(typedInValue);
+		using TMember = std::remove_reference_t<decltype(typedMember)>;
+		typedMember = static_cast<TMember>(typedInValue);
 	};
 
 	// generic adapters
@@ -1231,7 +1237,7 @@ namespace PeepoDrumKit
 	};
 
 	template <auto... Tags, typename FAction, typename GenericListStructWithTypeT, typename... Args,
-		expect_type_t<GenericListStructWithTypeT, struct GenericListStructWithType> = true>
+		enable_for_type_t<GenericListStructWithTypeT, struct GenericListStructWithType> = true>
 	constexpr b8 TryDo(FAction&& action, GenericListStructWithTypeT&& data, Args&&... args)
 	{
 		return TryDo<Tags...>(std::forward<FAction>(action), std::forward<GenericListStructWithTypeT>(data).Value, std::forward<GenericListStructWithTypeT>(data).List, std::forward<Args>(args)...);
@@ -1259,7 +1265,7 @@ namespace PeepoDrumKit
 	constexpr __forceinline constant_wrapper_ints<List> get(GetTagAsConstexpr_T) { return {}; }
 
 	// member accessing in decltype(), enclose by () for returning a reference
-	template <GenericList List, typename ChartCourseT, expect_type_t<ChartCourseT, ChartCourse> = true>
+	template <GenericList List, typename ChartCourseT, enable_for_type_t<ChartCourseT, ChartCourse> = true>
 	constexpr decltype(auto) get(ChartCourseT&& course)
 	{
 		if constexpr (List == GenericList::TempoChanges) return (std::forward<ChartCourseT>(course).TempoMap.Tempo);
@@ -1283,7 +1289,7 @@ namespace PeepoDrumKit
 	template <GenericList List>
 	using GenericListContainerType = std::remove_cv_t<std::remove_reference_t<decltype(get<List>(std::declval<ChartCourse>()))>>;
 
-	template <GenericList List, typename GenericListStructT, expect_type_t<GenericListStructT, GenericListStruct> = true>
+	template <GenericList List, typename GenericListStructT, enable_for_type_t<GenericListStructT, GenericListStruct> = true>
 	constexpr decltype(auto) get(GenericListStructT&& inValue)
 	{
 		if constexpr (List == GenericList::TempoChanges) return (std::forward<GenericListStructT>(inValue).POD.Tempo);
@@ -1314,15 +1320,19 @@ namespace PeepoDrumKit
 	struct IsChartEventTypeHelper : std::false_type { };
 
 	template <typename T, GenericList... Lists>
-	struct IsChartEventTypeHelper<T, enum_sequence<GenericList, Lists...>> : std::bool_constant<(... || expect_type_v<T, GenericListItemType<Lists>>)> { };
+	struct IsChartEventTypeHelper<T, enum_sequence<GenericList, Lists...>>
+		: std::disjunction<expect_type<T, GenericListItemType<Lists>>...> { };
 
 	template <typename T>
-	constexpr b8 IsChartEventType = IsNonListChartEventTrait<std::remove_cv_t<std::remove_reference_t<T>>>::value || IsChartEventTypeHelper<T, make_enum_sequence<GenericList>>::value;
+	constexpr b8 IsChartEventType = std::disjunction_v<
+		IsNonListChartEventTrait<std::remove_cv_t<std::remove_reference_t<T>>>,
+		IsChartEventTypeHelper<T, make_enum_sequence<GenericList>>
+	>;
 
 	template <typename T>
 	constexpr GenericList ChartEventTypeToGenericList = TypeToEnum<GenericListItemType, T, GenericList>;
 
-	template <typename TEvent, typename GenericListStructT, expect_type_t<GenericListStructT, GenericListStruct> = true>
+	template <typename TEvent, typename GenericListStructT, enable_for_type_t<GenericListStructT, GenericListStruct> = true>
 	constexpr decltype(auto) get(GenericListStructT&& inValue)
 	{
 		return get<ChartEventTypeToGenericList<TEvent>>(std::forward<GenericListStructT>(inValue));
@@ -1450,7 +1460,7 @@ namespace PeepoDrumKit
 	}
 
 	// course list element access functions
-	template <GenericMember Member, typename ChartCourseT, expect_type_t<ChartCourseT, ChartCourse> = true, typename FAction, typename... Args>
+	template <GenericMember Member, typename ChartCourseT, enable_for_type_t<ChartCourseT, ChartCourse> = true, typename FAction, typename... Args>
 	constexpr b8 TryDo(FAction&& action, ChartCourseT&& course, GenericList list, size_t index, Args&&...args)
 	{
 		return ApplySingleGenericList(list,
@@ -1468,7 +1478,7 @@ namespace PeepoDrumKit
 			course);
 	}
 
-	template <typename ChartCourseT, expect_type_t<ChartCourseT, ChartCourse> = true, typename FAction, typename... Args>
+	template <typename ChartCourseT, enable_for_type_t<ChartCourseT, ChartCourse> = true, typename FAction, typename... Args>
 	constexpr b8 TryDo(FAction&& action, ChartCourseT&& course, GenericList list, size_t index, GenericMember member, Args&&...args)
 	{
 		return ApplySingleGenericList(list,
@@ -1529,8 +1539,8 @@ namespace PeepoDrumKit
 	}
 
 	template <auto... Tags, typename FAction, typename ForEachChartItemDataT, typename ChartCourseT, typename... Args,
-		expect_type_t<ForEachChartItemDataT, struct ForEachChartItemData> = true,
-		expect_type_t<ChartCourseT, struct ChartCourse> = true>
+		enable_for_type_t<ForEachChartItemDataT, struct ForEachChartItemData> = true,
+		enable_for_type_t<ChartCourseT, struct ChartCourse> = true>
 	constexpr decltype(auto) TryDo(FAction&& action, ForEachChartItemDataT&& data, ChartCourseT&& c, Args&&... args)
 	{
 		return TryDo<Tags...>(std::forward<FAction>(action), std::forward<ChartCourseT>(c), std::forward<ForEachChartItemDataT>(data).List, std::forward<ForEachChartItemDataT>(data).Index, std::forward<Args>(args)...);

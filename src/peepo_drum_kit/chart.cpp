@@ -81,7 +81,7 @@ namespace PeepoDrumKit
 	template <>
 	struct IsNonListChartEventTrait<TempTimedDelayCommand> : std::true_type { };
 
-	template <GenericMember Member, typename TempTimedDelayCommandT, expect_type_t<TempTimedDelayCommandT, TempTimedDelayCommand> = true>
+	template <GenericMember Member, typename TempTimedDelayCommandT, enable_for_type_t<TempTimedDelayCommandT, TempTimedDelayCommand> = true>
 	constexpr decltype(auto) get(TempTimedDelayCommandT&& event)
 	{
 		if constexpr (Member == GenericMember::Beat_Start) return (std::forward<TempTimedDelayCommandT>(event).Beat);
