@@ -303,7 +303,8 @@ namespace Audio
 			return 0;
 		}
 
-		void RenderThreadProcessOutputBuffer(i16* outputBuffer, const u32 frameCount, const u32 channelCount)
+		template <typename T>
+		void RenderThreadProcessOutputBuffer(T* outputBuffer, const u32 frameCount, const u32 channelCount)
 		{
 			if (outputBuffer == nullptr)
 				return;
@@ -318,7 +319,7 @@ namespace Audio
 				if (!FAILED(error) && sharedSessionVolume >= 0.0f && sharedSessionVolume < 1.0f)
 				{
 					for (u32 i = 0; i < (frameCount * streamParam.ChannelCount); i++)
-						outputBuffer[i] = ConvertSampleF32ToI16(ConvertSampleI16ToF32(outputBuffer[i]) * sharedSessionVolume);
+						outputBuffer[i] = ConvertSample<T>(ConvertSample<f32>(outputBuffer[i]) * sharedSessionVolume);
 				}
 			}
 		}

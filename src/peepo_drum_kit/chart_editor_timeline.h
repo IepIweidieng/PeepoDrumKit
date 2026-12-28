@@ -37,9 +37,8 @@ namespace PeepoDrumKit
 
 		constexpr void SetZoomTargetAroundWorldPivot(vec2 newZoom, vec2 worldSpacePivot)
 		{
-			using vec2_limits = std::numeric_limits<decltype(vec2::x)>;
 			const vec2 localSpacePrev = WorldToLocalSpace_AtTarget(worldSpacePivot);
-			ZoomTarget = Clamp(newZoom, vec2(vec2_limits::min()), vec2(vec2_limits::max()));
+			ZoomTarget = Clamp(newZoom, vec2(MinPosV), vec2(MaxV));
 			const vec2 localSpaceNow = WorldToLocalSpace_AtTarget(worldSpacePivot);
 			PositionTarget += (localSpaceNow - localSpacePrev);
 		}
@@ -213,7 +212,7 @@ namespace PeepoDrumKit
 		{
 			// Tempo scaling can invert the ratio. Both components must also have a representable magnitude.
 			const b8 touchesTempo = *Settings.General.TransformScale_ByTempo || *Settings.General.TransformScale_KeepTimePosition;
-			return denominator != 0 && (numerator != 0 || !touchesTempo) && numerator != I32Min && denominator != I32Min;
+			return denominator != 0 && (numerator != 0 || !touchesTempo) && numerator != LowestV && denominator != LowestV;
 		}
 		inline TransformActionParam& SetTimeRatio(i32 numerator, i32 denominator) { TimeRatio[0] = numerator; TimeRatio[1] = denominator; return *this; }
 		inline TransformActionParam& SetTimeRatio(const ivec2& ratio) { return SetTimeRatio(ratio[0], ratio[1]); }

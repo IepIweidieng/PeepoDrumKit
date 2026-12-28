@@ -250,7 +250,7 @@ namespace PeepoDrumKit
 	enum class TowerLives : i32
 	{
 		Min = 0,
-		Max = I32Max
+		Max = MaxV
 	};
 
 	enum class BranchType : u8
@@ -410,7 +410,7 @@ namespace PeepoDrumKit
 	template <> constexpr std::string_view DisplayNameOfChartEvent<SuddenChange> = "Sudden";
 
 	template <>
-	constexpr SuddenChange FallbackEvent<SuddenChange> = { Beat::Zero(), Time::FromSec(std::numeric_limits<f64>::infinity()), Time::FromSec(std::numeric_limits<f64>::infinity()), false };
+	constexpr SuddenChange FallbackEvent<SuddenChange> = { Beat::Zero(), Time::FromSec(InfV), Time::FromSec(InfV), false };
 
 	struct JPOSScrollChange
 	{
@@ -830,7 +830,7 @@ namespace PeepoDrumKit
 	}
 
 	template <GenericMember Member>
-	using GenericMemberType = std::remove_cv_t<std::remove_reference_t<decltype(get<Member>(std::declval<GenericMemberUnion>()))>>;
+	using GenericMemberType = remove_cvref_t<decltype(get<Member>(std::declval<GenericMemberUnion>()))>;
 
 	template <GenericMember Member, typename AllGenericMembersUnionArrayT, enable_for_type_t<AllGenericMembersUnionArrayT, struct AllGenericMembersUnionArray> = true>
 	constexpr decltype(auto) get(AllGenericMembersUnionArrayT&& values)
@@ -1278,7 +1278,7 @@ namespace PeepoDrumKit
 
 	// The type of course event list
 	template <GenericList List>
-	using GenericListContainerType = std::remove_cv_t<std::remove_reference_t<decltype(get<List>(std::declval<ChartCourse>()))>>;
+	using GenericListContainerType = remove_cvref_t<decltype(get<List>(std::declval<ChartCourse>()))>;
 
 	template <GenericList List, typename GenericListStructT, enable_for_type_t<GenericListStructT, GenericListStruct> = true>
 	constexpr decltype(auto) get(GenericListStructT&& inValue)
@@ -1302,7 +1302,7 @@ namespace PeepoDrumKit
 
 	// Access functions for concrete GenericListStruct types
 	template <GenericList List>
-	using GenericListItemType = std::remove_cv_t<std::remove_reference_t<decltype(get<List>(std::declval<GenericListStruct>()))>>;
+	using GenericListItemType = remove_cvref_t<decltype(get<List>(std::declval<GenericListStruct>()))>;
 
 	template <typename T>
 	struct IsNonListChartEventTrait : std::false_type { };
@@ -1316,7 +1316,7 @@ namespace PeepoDrumKit
 
 	template <typename T>
 	constexpr b8 IsChartEventType = std::disjunction_v<
-		IsNonListChartEventTrait<std::remove_cv_t<std::remove_reference_t<T>>>,
+		IsNonListChartEventTrait<remove_cvref_t<T>>,
 		IsChartEventTypeHelper<T, make_enum_sequence<GenericList>>
 	>;
 

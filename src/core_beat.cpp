@@ -116,7 +116,7 @@ namespace
 			u64 value = 0;
 			for (auto i = Digits.rbegin(); i != Digits.rend(); ++i)
 			{
-				if (value > (INT64_MAX - *i) / Base) return UINT64_MAX;
+				if (value > (i64(MaxV) - *i) / Base) return MaxV;
 				value = value * Base + *i;
 			}
 			return value;
@@ -171,7 +171,7 @@ struct LargeBeat
 		assert(!D.ZeroAndEmpty());
 		if (N.ZeroAndEmpty()) return Beat::Zero();
 		Simplify();
-		if (N.Small() <= INT64_MAX && D.Small() <= INT64_MAX)
+		if (N.Small() <= i64(MaxV) && D.Small() <= i64(MaxV))
 			return { (Negative ? -1 : 1) * static_cast<i64>(N.Small()), static_cast<i64>(D.Small()) - 1 };
 		static std::set<LargeBeat> values;
 		static std::mutex mutex;
@@ -243,26 +243,26 @@ struct LargeBeat
 	}
 };
 
-Beat Beat::FromFraction(i64 n, i64 d)
+Beat Beat::FromFraction(value_type n, value_type d)
 {
 	assert(d != 0);
 	if (!n || !d) return Zero();
-	if (n == INT64_MIN || d == INT64_MIN)
+	if (n == LowestV || d == LowestV)
 		return LargeBeat{ (n < 0) != (d < 0), Magnitude(n), Magnitude(d) }.Store();
 	if (d < 0) { n = -n; d = -d; }
-	const i64 g = std::gcd(n, d);
+	const value_type g = std::gcd(n, d);
 	return { n / g, d / g - 1 };
 }
 
-static i64 WholePart(Beat value)
+static Beat::value_type WholePart(Beat value)
 {
-	if (value.IsOpenEnd()) return INT64_MAX;
+	if (value.IsOpenEnd()) return MaxV;
 	if (!value.IsLarge()) return value.Numerator() / value.Denominator();
 	auto v = LargeBeat::Get(value).WholePart();
-	return (v.Negative ? -1 : 1) * static_cast<i64>(std::min<u64>(INT64_MAX, v.N.Small()));
+	return (v.Negative ? -1 : 1) * static_cast<Beat::value_type>(std::min<u64>(Beat::value_type(MaxV), v.N.Small()));
 }
 
-static Beat FractionPart(Beat value, i64 wholePart)
+static Beat FractionPart(Beat value, Beat::value_type wholePart)
 {
 	if (value.IsOpenEnd()) return value;
 	return value - Beat::FromBeats(wholePart);
@@ -328,12 +328,12 @@ bool Beat::TryParse(std::string_view text, Beat& out, i32 legacyTicksPerBeat)
 
 f64 Beat::BeatsFraction() const
 {
-	if (IsOpenEnd()) return std::numeric_limits<f64>::infinity();
+	if (IsOpenEnd()) return InfV;
 	if (!IsLarge()) return static_cast<f64>(Num) / static_cast<f64>(Denominator());
 	return LargeBeat::Get(*this).BeatsFraction();
 }
 
-static constexpr i64 CursorDenominatorLimit = 1000000000;
+static constexpr Beat::value_type CursorDenominatorLimit = 1000000000;
 
 // Only used for the time -> cursor boundary. Recover simple rationals within
 // floating point error, e.g. a click exactly on the eleventh grid line.
@@ -342,14 +342,14 @@ Beat Beat::FromBeatsFraction(f64 value)
 	if (!std::isfinite(value)) return Zero();
 	const f64 target = std::min(std::abs(value), 1.0e12);
 	const f64 tolerance = 8.0 * std::numeric_limits<f64>::epsilon() * std::max(1.0, target);
-	i64 p = 1, q = 0, prevP = 0, prevQ = 1;
+	value_type p = 1, q = 0, prevP = 0, prevQ = 1;
 	f64 x = target;
 	for (int i = 0; i < 48; ++i)
 	{
 		if (x > 1e12 || (q && x > (CursorDenominatorLimit - prevQ) / q + 1.0)) break;
-		const i64 a = static_cast<i64>(x);
-		if (p && a > (INT64_MAX - prevP) / p) break;
-		const i64 nextP = a * p + prevP, nextQ = a * q + prevQ;
+		const value_type a = static_cast<value_type>(x);
+		if (p && a > (MaxV(prevP) - prevP) / p) break;
+		const value_type nextP = a * p + prevP, nextQ = a * q + prevQ;
 		prevP = p; prevQ = q; p = nextP; q = nextQ;
 		if (std::abs(static_cast<f64>(p) / q - target) <= tolerance || x == a) break;
 		x = 1.0 / (x - a);
@@ -368,7 +368,7 @@ bool Beat::operator<(Beat b) const
 Beat Beat::operator-() const
 {
 	if (IsOpenEnd()) return *this;
-	if (IsLarge() || Num == INT64_MIN)
+	if (IsLarge() || Num == LowestV)
 	{
 		auto v = LargeBeat::Get(*this);
 		v.Negative = !v.Negative;
@@ -384,27 +384,27 @@ Beat Beat::operator+(Beat b) const
 	if (*this == Zero()) return b;
 	if (!IsLarge() && !b.IsLarge())
 	{
-		const i64 d = Denominator(), e = b.Denominator();
-		const i64 g = d == e ? d : std::gcd(d, e);
+		const value_type d = Denominator(), e = b.Denominator();
+		const value_type g = d == e ? d : std::gcd(d, e);
 		const Wide n = Wide(Num) * (e / g) + Wide(b.Num) * (d / g);
 		const Wide den = Wide(d / g) * e;
-		if (n >= -INT64_MAX && n <= INT64_MAX && den <= INT64_MAX)
-			return FromFraction(static_cast<i64>(n), static_cast<i64>(den));
+		if (n >= -MaxV(Num) && n <= MaxV(Num) && den <= MaxV(d))
+			return FromFraction(static_cast<value_type>(n), static_cast<value_type>(den));
 	}
 	return LargeBeat::Combine(*this, b, '+');
 }
 
 Beat Beat::operator-(Beat b) const { return *this + -b; }
 
-Beat Beat::operator*(i64 factor) const
+Beat Beat::operator*(value_type factor) const
 {
 	if (!factor || *this == Zero()) return Zero();
 	if (IsOpenEnd()) return *this;
-	if (!IsLarge() && factor != INT64_MIN)
+	if (!IsLarge() && factor != LowestV)
 	{
-		const i64 g = std::gcd(Denominator(), factor);
+		const value_type g = std::gcd(Denominator(), factor);
 		const Wide n = Wide(Num) * (factor / g);
-		if (n >= -INT64_MAX && n <= INT64_MAX) return { static_cast<i64>(n), Denominator() / g - 1 };
+		if (n >= -MaxV(Num) && n <= MaxV(Num)) return {static_cast<value_type>(n), Denominator() / g - 1};
 	}
 	return LargeBeat::Combine(*this, FromBeats(factor), '*');
 }
@@ -414,23 +414,23 @@ Beat Beat::RatioTo(Beat b) const
 	assert(b != Zero());
 	if (b == Zero() || IsOpenEnd()) return OpenEnd();
 	if (b.IsOpenEnd() || *this == Zero()) return Zero();
-	if (!IsLarge() && !b.IsLarge() && Num != INT64_MIN && b.Num != INT64_MIN)
+	if (!IsLarge() && !b.IsLarge() && Num != LowestV && b.Num != LowestV)
 	{
-		const i64 g = std::gcd(Num, b.Num);
-		const i64 h = std::gcd(Denominator(), b.Denominator());
+		const value_type g = std::gcd(Num, b.Num);
+		const value_type h = std::gcd(Denominator(), b.Denominator());
 		const Wide n = Wide(Num / g) * (b.Denominator() / h);
 		const Wide d = Wide(b.Num / g) * (Denominator() / h);
-		if (n >= -INT64_MAX && n <= INT64_MAX && d >= -INT64_MAX && d <= INT64_MAX)
-			return FromFraction(static_cast<i64>(n), static_cast<i64>(d));
+		if (n >= -MaxV(Num) && n <= MaxV(Num) && d >= -MaxV(DenMinusOne) && d <= MaxV(DenMinusOne))
+			return FromFraction(static_cast<value_type>(n), static_cast<value_type>(d));
 	}
 	return LargeBeat::Combine(*this, b, '/');
 }
 
-Beat Beat::operator/(i64 divisor) const { return RatioTo(FromBeats(divisor)); }
+Beat Beat::operator/(value_type divisor) const { return RatioTo(FromBeats(divisor)); }
 
 i32 Beat::operator/(Beat other) const
 {
-	return static_cast<i32>(std::clamp<i64>(WholePart(RatioTo(other)), I32Min, I32Max));
+	return static_cast<i32>(std::clamp<value_type>(WholePart(RatioTo(other)), i32(LowestV), i32(MaxV)));
 }
 
 Beat Beat::operator%(Beat other) const { return *this - other * WholePart(RatioTo(other)); }
@@ -462,23 +462,23 @@ size_t MinSubdivisions(const std::vector<Beat>& positions, std::string& exact)
 	return 0;
 }
 
-std::tuple<Beat, i64> FloorBeatToGridWithIdx(Beat beat, Beat grid)
+std::tuple<Beat, Beat::value_type> FloorBeatToGridWithIdx(Beat beat, Beat grid)
 {
-	const i64 idx = WholePart(beat.RatioTo(grid));
+	const Beat::value_type idx = WholePart(beat.RatioTo(grid));
 	const Beat base = grid * idx;
 	return beat < base ? std::tuple{ base - grid, idx - 1 } : std::tuple{ base, idx };
 }
 
-std::tuple<Beat, i64> CeilBeatToGridWithIdx(Beat beat, Beat grid)
+std::tuple<Beat, Beat::value_type> CeilBeatToGridWithIdx(Beat beat, Beat grid)
 {
-	const i64 idx = WholePart(beat.RatioTo(grid));
+	const Beat::value_type idx = WholePart(beat.RatioTo(grid));
 	const Beat base = grid * idx;
 	return beat > base ? std::tuple{ base + grid, idx + 1 } : std::tuple{ base, idx };
 }
 
-std::tuple<Beat, i64> RoundBeatToGridWithIdx(Beat beat, Beat grid)
+std::tuple<Beat, Beat::value_type> RoundBeatToGridWithIdx(Beat beat, Beat grid)
 {
-	const i64 idx = WholePart(beat.RatioTo(grid));
+	const Beat::value_type idx = WholePart(beat.RatioTo(grid));
 	const Beat base = grid * idx;
 	if (abs(beat - base) * 2 < grid) return { base, idx };
 	return beat < base ? std::tuple{ base - grid, idx - 1 } : std::tuple{ base + grid, idx + 1 };
@@ -487,9 +487,9 @@ std::tuple<Beat, i64> RoundBeatToGridWithIdx(Beat beat, Beat grid)
 TimeSignature TimeSignature::FromDuration(Beat beats, i32 sign)
 {
 	const Beat bars = beats / 4;
-	if (bars.IsOpenEnd() || bars.IsLarge() || bars.Denominator() > I32Max || Magnitude(bars.Numerator()) > I32Max)
+	if (bars.IsOpenEnd() || bars.IsLarge() || bars.Denominator() > value_type(MaxV) || Magnitude(bars.Numerator()) > value_type(MaxV))
 		return { 0, 0 };
-	return { sign * static_cast<i32>(bars.Numerator()), static_cast<i32>(bars.Denominator()) };
+	return { sign * static_cast<value_type>(bars.Numerator()), static_cast<value_type>(bars.Denominator()) };
 }
 
 static Natural GetBarDivision(LargeBeat lb)
@@ -506,7 +506,7 @@ b8 IsWholeBarDivision(Beat beat)
 		: GetBarDivision(beat.Numerator(), beat.Denominator()) == 1;
 }
 
-static b8 IsTupletBarDivision(LargeBeat beat, i64 n)
+static b8 IsTupletBarDivision(LargeBeat beat, Beat::value_type n)
 {
 	auto div = GetBarDivision(beat);
 	if (div.Digits.size() == 1)
@@ -515,7 +515,7 @@ static b8 IsTupletBarDivision(LargeBeat beat, i64 n)
 	div.Divide(n, remainder);
 	return remainder.ZeroAndEmpty();
 }
-b8 IsTupletBarDivision(Beat beat, i64 n)
+b8 IsTupletBarDivision(Beat beat, Beat::value_type n)
 {
 	return beat.IsLarge() ? IsTupletBarDivision(LargeBeat::Get(beat), n)
 		: GetBarDivision(beat.Numerator(), beat.Denominator()) % n == 0;

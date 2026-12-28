@@ -840,7 +840,7 @@ namespace PeepoDrumKit
 						if (performance.FrameTimeIndex >= ArrayCount(performance.FrameTimesMS)) performance.FrameTimeIndex = 0;
 						performance.FrameTimeCount = Max(performance.FrameTimeIndex, performance.FrameTimeCount);
 
-						f32 averageFrameTime = 0.0f, minFrameTime = F32Max, maxFrameTime = F32Min;
+						f32 averageFrameTime = 0.0f, minFrameTime = MaxV, maxFrameTime = MinPosV;
 						for (size_t i = 0; i < performance.FrameTimeCount; i++) averageFrameTime += performance.FrameTimesMS[i]; averageFrameTime /= static_cast<f32>(performance.FrameTimeCount);
 						for (size_t i = 0; i < performance.FrameTimeCount; i++) minFrameTime = Min(minFrameTime, performance.FrameTimesMS[i]);
 						for (size_t i = 0; i < performance.FrameTimeCount; i++) maxFrameTime = Max(maxFrameTime, performance.FrameTimesMS[i]);

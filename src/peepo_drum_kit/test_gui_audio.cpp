@@ -130,7 +130,7 @@ namespace PeepoDrumKit
 					char overlayTextBuffer[32];
 					sprintf_s(overlayTextBuffer, "Average: %.6f ms", averageProcessTimeMS);
 
-					Gui::PlotLines("##CallbackProcessDuration", durationsMS, ArrayCountI32(durationsMS), 0, overlayTextBuffer, FLT_MAX, FLT_MAX, vec2(Gui::GetContentRegionAvail().x, 32.0f));
+					Gui::PlotLines("##CallbackProcessDuration", durationsMS, ArrayCountI32(durationsMS), 0, overlayTextBuffer, MaxV, MaxV, vec2(Gui::GetContentRegionAvail().x, 32.0f));
 				});
 
 				Gui::Property::PropertyTextValueFunc("Rendered Samples", [&]
@@ -143,7 +143,7 @@ namespace PeepoDrumKit
 					{
 						f32 normalizedSamples[lastPlayedSamples[0].size()];
 						for (size_t sample = 0; sample < ArrayCount(normalizedSamples); sample++)
-							normalizedSamples[sample] = Audio::ConvertSampleI16ToF32(lastPlayedSamples[channel][sample]);
+							normalizedSamples[sample] = Audio::ConvertSample<f32>(lastPlayedSamples[channel][sample]);
 
 						char plotName[32]; sprintf_s(plotName, "Channel [%zu]", channel);
 						Gui::PushID(static_cast<int>(channel));

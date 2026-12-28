@@ -9,12 +9,14 @@
 // editor's zero-initialized event unions can continue to copy Beat by value.
 struct Beat
 {
+	using value_type = i64;
+
 	static constexpr i32 LegacyTicksPerBeat = 10080;
 	Beat() = default;
 	static constexpr Beat Zero() { return { 0, 0 }; }
-	static constexpr Beat FromBeats(i64 beats) { return { beats, 0 }; }
-	static constexpr Beat FromBars(i32 bars, i32 beatsPerBar = 4) { return FromBeats(i64(bars) * beatsPerBar); }
-	static Beat FromFraction(i64 numerator, i64 denominator);
+	static constexpr Beat FromBeats(value_type beats) { return { beats, 0 }; }
+	static constexpr Beat FromBars(i32 bars, i32 beatsPerBar = 4) { return FromBeats(value_type(bars) * beatsPerBar); }
+	static Beat FromFraction(value_type numerator, value_type denominator);
 	static Beat FromTicks(i32 ticks) { return FromFraction(ticks, LegacyTicksPerBeat); }
 	static Beat FromBeatsFraction(f64 value);
 	static constexpr Beat OpenEnd() { return { 1, -1 }; }
@@ -24,8 +26,8 @@ struct Beat
 	std::string ToString(b8 withWholePart = false, b8 withFractionValue = false) const;
 	static bool TryParse(std::string_view text, Beat& out, i32 legacyTicksPerBeat = LegacyTicksPerBeat);
 	// The normalized components are available directly for small fractions only.
-	constexpr i64 Numerator() const { assert(DenMinusOne >= 0); return Num; }
-	constexpr i64 Denominator() const { assert(DenMinusOne >= 0); return DenMinusOne + 1; }
+	constexpr value_type Numerator() const { assert(DenMinusOne >= 0); return Num; }
+	constexpr value_type Denominator() const { assert(DenMinusOne >= 0); return DenMinusOne + 1; }
 
 	constexpr bool operator==(Beat other) const { return Num == other.Num && DenMinusOne == other.DenMinusOne; }
 	constexpr bool operator!=(Beat other) const { return !(*this == other); }
@@ -36,13 +38,13 @@ struct Beat
 	Beat operator+(Beat other) const;
 	Beat operator-(Beat other) const;
 
-	Beat operator*(i64 factor) const;
-	Beat operator/(i64 divisor) const;
+	Beat operator*(value_type factor) const;
+	Beat operator/(value_type divisor) const;
 	// ensure the integer version is called
-	template <typename I, typename = std::enable_if_t<std::conjunction<std::is_integral<I>, std::negation<expect_type<I, i64>>>::value>>
-	Beat operator*(I factor) const { return *this * i64{ factor }; }
-	template <typename I, typename = std::enable_if_t<std::conjunction<std::is_integral<I>, std::negation<expect_type<I, i64>>>::value>>
-	Beat operator/(I divisor) const { return *this / i64{ divisor }; }
+	template <typename I, typename = std::enable_if_t<std::conjunction<std::is_integral<I>, std::negation<expect_type<I, value_type>>>::value>>
+	Beat operator*(I factor) const { return *this * value_type{ factor }; }
+	template <typename I, typename = std::enable_if_t<std::conjunction<std::is_integral<I>, std::negation<expect_type<I, value_type>>>::value>>
+	Beat operator/(I divisor) const { return *this / value_type{ divisor }; }
 	// can lost precision; prevent being implicitly called
 	Beat operator*(f64 factor) const = delete;
 	Beat operator/(f64 divisor) const = delete;
@@ -52,28 +54,29 @@ struct Beat
 	Beat operator%(Beat other) const;
 	Beat& operator+=(Beat other) { return *this = *this + other; }
 	Beat& operator-=(Beat other) { return *this = *this - other; }
-	Beat& operator*=(i64 factor) { return *this = *this * factor; }
-	Beat& operator/=(i64 divisor) { return *this = *this / divisor; }
+	Beat& operator*=(value_type factor) { return *this = *this * factor; }
+	Beat& operator/=(value_type divisor) { return *this = *this / divisor; }
 	Beat& operator%=(Beat other) { return *this = *this % other; }
 	Beat operator+() const { return *this; }
 	Beat operator-() const;
+
 private:
-	constexpr Beat(i64 n, i64 dMinusOne) : Num(n), DenMinusOne(dMinusOne) {}
-	i64 Num, DenMinusOne;
+	constexpr Beat(value_type n, value_type dMinusOne) : Num(n), DenMinusOne(dMinusOne) {}
+	value_type Num, DenMinusOne;
 	friend struct LargeBeat;
 };
 static_assert(std::is_trivially_copyable_v<Beat>);
 
 inline Beat abs(Beat beat) { return beat < Beat::Zero() ? -beat : beat; }
-inline Beat operator*(i64 v, Beat beat) { return beat * v; }
+inline Beat operator*(Beat::value_type v, Beat beat) { return beat * v; }
 // Least common multiple of reduced subdivision denominators. On string size overflow, return zero and the exact count.
 size_t MinSubdivisions(const std::vector<Beat>& positions, std::string& exact);
 
-std::tuple<Beat, i64> FloorBeatToGridWithIdx(Beat beat, Beat grid);
-std::tuple<Beat, i64> RoundBeatToGridWithIdx(Beat beat, Beat grid);
-std::tuple<Beat, i64> CeilBeatToGridWithIdx(Beat beat, Beat grid);
+std::tuple<Beat, Beat::value_type> FloorBeatToGridWithIdx(Beat beat, Beat grid);
+std::tuple<Beat, Beat::value_type> RoundBeatToGridWithIdx(Beat beat, Beat grid);
+std::tuple<Beat, Beat::value_type> CeilBeatToGridWithIdx(Beat beat, Beat grid);
 
-inline Beat IdxGridToBeat(i64 idxGrid, Beat grid) { return idxGrid * grid; }
+inline Beat IdxGridToBeat(Beat::value_type idxGrid, Beat grid) { return idxGrid * grid; }
 inline Beat FloorBeatToGrid(Beat beat, Beat grid) { return std::get<Beat>(FloorBeatToGridWithIdx(beat, grid)); }
 inline Beat RoundBeatToGrid(Beat beat, Beat grid) { return std::get<Beat>(RoundBeatToGridWithIdx(beat, grid)); }
 inline Beat CeilBeatToGrid(Beat beat, Beat grid) { return std::get<Beat>(CeilBeatToGridWithIdx(beat, grid)); }
@@ -83,7 +86,7 @@ constexpr i32 MaxGridBarDivision = 40320;
 constexpr b8 IsValidGridBarDivision(i32 division) { return division >= 1 && division <= MaxGridBarDivision; }
 inline Beat GetGridBeatSnap(i32 gridBarDivision) { return Beat::FromFraction(4, std::clamp(gridBarDivision, 1, MaxGridBarDivision)); }
 
-constexpr i64 GetBarDivision(i64 gridBarNumerator, i64 gridBarDenorminator)
+constexpr Beat::value_type GetBarDivision(Beat::value_type gridBarNumerator, Beat::value_type gridBarDenorminator)
 {
 	if (gridBarDenorminator < 0)
 		gridBarDenorminator = -gridBarDenorminator;
@@ -91,53 +94,56 @@ constexpr i64 GetBarDivision(i64 gridBarNumerator, i64 gridBarDenorminator)
 	return gcd ? gridBarDenorminator / gcd : gridBarDenorminator;
 }
 
-constexpr b8 IsWholeBarDivision(i64 gridBarDivision) { return (gridBarDivision == 1); }
-constexpr b8 IsWholeBarDivision(i64 gridBarNumerator, i64 gridBarDenorminator) { return GetBarDivision(gridBarNumerator, gridBarDenorminator) == 1; }
+constexpr b8 IsWholeBarDivision(Beat::value_type gridBarDivision) { return (gridBarDivision == 1); }
+constexpr b8 IsWholeBarDivision(Beat::value_type gridBarNumerator, Beat::value_type gridBarDenorminator) { return GetBarDivision(gridBarNumerator, gridBarDenorminator) == 1; }
 b8 IsWholeBarDivision(Beat beat);
 
-template <i64 N>
-constexpr b8 IsTupletBarDivision(i64 gridBarDivision) { return (gridBarDivision % N == 0); }
-template <i64 N>
-constexpr b8 IsTupletBarDivision(i64 gridBarNumerator, i64 gridBarDenorminator) { return GetBarDivision(gridBarNumerator, gridBarDenorminator) % N == 0; }
-b8 IsTupletBarDivision(Beat beat, i64 n);
-template <i64 N>
+template <Beat::value_type N>
+constexpr b8 IsTupletBarDivision(Beat::value_type gridBarDivision) { return (gridBarDivision % N == 0); }
+template <Beat::value_type N>
+constexpr b8 IsTupletBarDivision(Beat::value_type gridBarNumerator, Beat::value_type gridBarDenorminator) { return GetBarDivision(gridBarNumerator, gridBarDenorminator) % N == 0; }
+b8 IsTupletBarDivision(Beat beat, Beat::value_type n);
+template <Beat::value_type N>
 constexpr b8 IsTupletBarDivision(Beat beat) { return IsTupletBarDivision(beat, N); }
 
 struct Tempo
 {
-	f32 BPM = 0.0f;
+	using value_type = f32;
+	value_type BPM = 0.0f;
 
 	constexpr Tempo() = default;
-	constexpr explicit Tempo(f32 bpm) : BPM(bpm) {}
+	constexpr explicit Tempo(value_type bpm) : BPM(bpm) {}
 };
 
-constexpr f32 MinAbsSafeBPM = 60.0f / I32Max;
+constexpr f32 MinAbsSafeBPM = 60.0f / i32(MaxV);
 constexpr Tempo SafetyCheckTempo(Tempo v) { return (v.BPM < 0) ? Tempo(ClampTop(v.BPM, -MinAbsSafeBPM)) : Tempo(ClampBot(v.BPM, MinAbsSafeBPM)); }
 
 struct TimeSignature
 {
-	i32 Numerator = 4;
-	i32 Denominator = 4;
+	using value_type = i32;
+
+	value_type Numerator = 4;
+	value_type Denominator = 4;
 
 	constexpr TimeSignature() = default;
-	constexpr TimeSignature(i32 numerator, i32 denominator) : Numerator(numerator), Denominator(denominator) {}
-	static TimeSignature FromDuration(Beat beats, i32 sign = 1);
+	constexpr TimeSignature(value_type numerator, value_type denominator) : Numerator(numerator), Denominator(denominator) {}
+	static TimeSignature FromDuration(Beat beats, value_type sign = 1);
 
-	constexpr i32 GetBeatsPerBar() const { return Numerator; }
+	constexpr value_type GetBeatsPerBar() const { return Numerator; }
 	Beat GetDurationPerBeat() const { return Beat::FromFraction(4, Denominator); }
 	Beat GetDurationPerBar() const { return Beat::FromFraction(4LL * Numerator, Denominator); }
 
 	constexpr size_t size() const { return 2; }
-	constexpr i32* data() { return &Numerator; }
-	constexpr const i32* data() const { return &Numerator; }
+	constexpr value_type* data() { return &Numerator; }
+	constexpr const value_type* data() const { return &Numerator; }
 	constexpr b8 operator==(const TimeSignature& other) const { return (Numerator == other.Numerator) && (Denominator == other.Denominator); }
 	constexpr b8 operator!=(const TimeSignature& other) const { return (Numerator != other.Numerator) || (Denominator != other.Denominator); }
-	constexpr i32 operator[](size_t index) const { return (&Numerator)[index]; }
-	constexpr i32& operator[](size_t index) { return (&Numerator)[index]; }
+	constexpr value_type operator[](size_t index) const { return (&Numerator)[index]; }
+	constexpr value_type& operator[](size_t index) { return (&Numerator)[index]; }
 
-	friend constexpr i32 Sign(const TimeSignature& value) { return ::Sign(value.Numerator) * ((value.Denominator < 0) ? -1 : 1); }
+	friend constexpr value_type Sign(const TimeSignature& value) { return ::Sign(value.Numerator) * ((value.Denominator < 0) ? -1 : 1); }
 
-	constexpr i32 Compare(const TimeSignature& other) const
+	constexpr value_type Compare(const TimeSignature& other) const
 	{
 		if (*this == other)
 			return 0;
@@ -146,7 +152,7 @@ struct TimeSignature
 
 		const i64 left = i64(Numerator) * other.Denominator;
 		const i64 right = i64(other.Numerator) * Denominator;
-		const i32 order = (left > right) - (left < right);
+		const value_type order = (left > right) - (left < right);
 		return (Denominator < 0) != (other.Denominator < 0) ? -order : order;
 	}
 	constexpr b8 operator<=(const TimeSignature& other) const { return Compare(other) <= 0; }
@@ -154,9 +160,9 @@ struct TimeSignature
 	constexpr b8 operator<(const TimeSignature& other) const { return Compare(other) < 0; }
 	constexpr b8 operator>(const TimeSignature& other) const { return Compare(other) > 0; }
 
-	constexpr TimeSignature GetSimplified(i32 denomTarget = 0) const& { return TimeSignature(*this).GetSimplified(denomTarget); }
-	constexpr TimeSignature GetSimplified(i32 denomTarget = 0) && { Simplify(denomTarget); return *this; }
-	constexpr void Simplify(i32 denomTarget = 0)
+	constexpr TimeSignature GetSimplified(value_type denomTarget = 0) const& { return TimeSignature(*this).GetSimplified(denomTarget); }
+	constexpr TimeSignature GetSimplified(value_type denomTarget = 0) && { Simplify(denomTarget); return *this; }
+	constexpr void Simplify(value_type denomTarget = 0)
 	{
 		if (Denominator == 0)
 			return;
@@ -165,7 +171,7 @@ struct TimeSignature
 		Denominator /= gcd;
 		if (Numerator == 0 && denomTarget != 0) { // just use target denominator
 			Denominator = denomTarget;
-		} else if ((denomTarget != 0) && (denomTarget % Denominator == 0) && (abs(denomTarget / Denominator) < abs(I32Max / Numerator))) { // scale to target denominator if possible
+		} else if ((denomTarget != 0) && (denomTarget % Denominator == 0) && (abs(denomTarget / Denominator) < abs(value_type(MaxV) / Numerator))) { // scale to target denominator if possible
 			Numerator *= denomTarget / Denominator;
 			Denominator = denomTarget;
 		} else if ((Denominator < 0) != (denomTarget < 0)) { // scale to non-negative denominator
@@ -177,9 +183,9 @@ struct TimeSignature
 	constexpr TimeSignature operator+(const TimeSignature& other) const
 	{
 		auto thisSim = GetSimplified(), otherSim = other.GetSimplified();
-		i32 denom = std::lcm(thisSim.Denominator, otherSim.Denominator);
-		i32 factorThis = denom / thisSim.Denominator;
-		i32 factorOther = denom / otherSim.Denominator;
+		value_type denom = std::lcm(thisSim.Denominator, otherSim.Denominator);
+		value_type factorThis = denom / thisSim.Denominator;
+		value_type factorOther = denom / otherSim.Denominator;
 		return TimeSignature(factorThis * thisSim.Numerator + factorOther * otherSim.Numerator, denom)
 			.GetSimplified(std::min(abs(Denominator), abs(other.Denominator)));
 	}
@@ -192,8 +198,8 @@ struct TimeSignature
 			.GetSimplified(std::min(abs(Denominator), abs(other.Denominator)));
 	}
 	constexpr TimeSignature operator/(const TimeSignature& other) const { return *this * TimeSignature(other.Denominator, other.Numerator); }
-	constexpr TimeSignature operator*(const i32 rate) const { return *this * TimeSignature(rate, 1); }
-	constexpr TimeSignature operator/(const i32 rate) const { return *this * TimeSignature(1, rate); }
+	constexpr TimeSignature operator*(const value_type rate) const { return *this * TimeSignature(rate, 1); }
+	constexpr TimeSignature operator/(const value_type rate) const { return *this * TimeSignature(1, rate); }
 
 	constexpr TimeSignature operator+() const { return *this; }
 	constexpr TimeSignature operator-() const { return { -Numerator, Denominator }; }
@@ -203,12 +209,12 @@ struct TimeSignature
 
 template <typename T, std::enable_if_t<!expect_type_v<T, TimeSignature>, bool> = true>
 constexpr auto operator*(T&& v, TimeSignature signature) { return signature * v; }
-constexpr b8 IsTimeSignatureSupported(TimeSignature v) { return v.Numerator != 0 && v.Numerator != I32Min && v.Denominator != 0 && v.Denominator != I32Min; }
+constexpr b8 IsTimeSignatureSupported(TimeSignature v) { return v.Numerator != 0 && v.Numerator != LowestV && v.Denominator != 0 && v.Denominator != LowestV; }
 constexpr TimeSignature MinAbsSafeTimeSignature = { 1, MaxGridBarDivision };
 constexpr TimeSignature SafetyCheckTimeSignature(TimeSignature v) { return (Sign(v) < 0) ? TimeSignature(ClampTop(v, -MinAbsSafeTimeSignature)) : TimeSignature(ClampBot(v, MinAbsSafeTimeSignature)); }
 
 constexpr b8 IsWholeBarDivision(TimeSignature gridBarSignature) { return gridBarSignature.GetSimplified().Denominator == 1; }
-template <i32 N>
+template <TimeSignature::value_type N>
 constexpr b8 IsTupletBarDivision(TimeSignature gridBarSignature) { return gridBarSignature.GetSimplified().Denominator % N == 0; }
 
 // NOTE: Defined within PeepoDrumKit for making the Get/SetBeat() and other access functions accessible

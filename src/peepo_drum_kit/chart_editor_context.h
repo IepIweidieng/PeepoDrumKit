@@ -212,7 +212,7 @@ namespace PeepoDrumKit
 	// NOTE: Soft clamp for sliders but still allow *typing in* values to be higher, even if it can cause clipping
 	static constexpr f32 MinVolume = 0.0f;
 	static constexpr f32 MaxVolumeSoftLimit = 1.0f;
-	static constexpr f32 MaxVolumeHardLimit = F32Max;
+	static constexpr f32 MaxVolumeHardLimit = MaxV;
 
 	// limited values to prevent crashes due to high load
 	static constexpr i32 MinTimeSignatureValue = -MaxGridBarDivision;
@@ -222,15 +222,15 @@ namespace PeepoDrumKit
 
 	// practically no limits
 	static constexpr i32 MinBalloonCount = 0;
-	static constexpr i32 MaxBalloonCount = I32Max;
-	static constexpr f32 MinScrollSpeed = -F32Max;
-	static constexpr f32 MaxScrollSpeed = +F32Max;
-	static constexpr f32 MinScrollBPM = -F32Max;
-	static constexpr f32 MaxScrollBPM = +F32Max;
-	static constexpr f32 MaxJPOSScrollMove = +F32Max;
-	static constexpr f32 MinJPOSScrollMove = -F32Max;
-	static constexpr f32 MaxJPOSScrollDuration = +F32Max;
-	static constexpr f32 MinJPOSScrollDuration = -F32Max;
-	static constexpr Time MinNoteTimeOffset = Time::FromMS(-F64Max);
-	static constexpr Time MaxNoteTimeOffset = Time::FromMS(+F64Max);
+	static constexpr i32 MaxBalloonCount = MaxV;
+	static constexpr f32 MinScrollSpeed = -MaxV;
+	static constexpr f32 MaxScrollSpeed = +MaxV;
+	static constexpr f32 MinScrollBPM = -MaxV;
+	static constexpr f32 MaxScrollBPM = +MaxV;
+	static constexpr f32 MaxJPOSScrollMove = +MaxV;
+	static constexpr f32 MinJPOSScrollMove = -MaxV;
+	static constexpr f32 MaxJPOSScrollDuration = +MaxV;
+	static constexpr f32 MinJPOSScrollDuration = -MaxV;
+	static constexpr Time MinNoteTimeOffset = Time::FromMS(-MaxV);
+	static constexpr Time MaxNoteTimeOffset = Time::FromMS(+MaxV);
 }

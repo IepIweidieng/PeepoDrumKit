@@ -303,7 +303,7 @@ namespace PeepoDrumKit
 			{
 				const cstr label = hit == BongoHit::Red ? "Po" : hit == BongoHit::Yellow ? "Pa" : hit == BongoHit::Pink ? "Double" : "Clap";
 				const f32 size = camera.WorldToScreenScale(30.0f);
-				const vec2 pos = camera.WorldToScreenSpace(centerHead) - vec2(Gui::GetFont()->CalcTextSizeA(size, F32Max, -1.0f, label)) * 0.5f;
+				const vec2 pos = camera.WorldToScreenSpace(centerHead) - vec2(Gui::GetFont()->CalcTextSizeA(size, MaxV, -1.0f, label)) * 0.5f;
 				drawList->AddText(Gui::GetFont(), size, pos, NoteColorBlack, label);
 			}
 			return;
@@ -538,7 +538,7 @@ namespace PeepoDrumKit
 		// other is HBScroll: visual beat distance = scroll_other * beat_distance
 		auto getVisualBeat = [&](const auto& curr, const auto& other, f32 scrollOther, f32 vbpsOther, Time timeDistance)
 		{
-			return (other.OriginalNote == nullptr) ? F32Max
+			return (other.OriginalNote == nullptr) ? Time::value_type(MaxV)
 				: (other.ScrollType == ScrollMethod::NMSCROLL) ? vbpsOther * timeDistance.Seconds
 				: (other.ScrollType == ScrollMethod::HBSCROLL) ? scrollOther * abs(curr.Beat - other.Beat).BeatsFraction()
 				: /* (prev.ScrollType == ScrollMethod::BMSCROLL) ? */ 1.0f * abs(curr.Beat - other.Beat).BeatsFraction();
@@ -556,9 +556,9 @@ namespace PeepoDrumKit
 			const f32 vbpsPrev = scrollPrev * prev.Tempo.BPM / 60;
 			const f32 vbpsNextCapped = scrollNextCapped * next.Tempo.BPM / 60;
 			// time distance
-			const Time tdToPrev = (prev.OriginalNote == nullptr) ? Time::FromSec(F32Max) : (curr.Time - prev.Time);
-			const Time tdToNext = (next.OriginalNote == nullptr) ? Time::FromSec(F32Max) : (next.Time - curr.Time);
-			const Time tdToN2nd = (n2nd.OriginalNote == nullptr) ? Time::FromSec(F32Max) : (n2nd.Time - next.Time);
+			const Time tdToPrev = (prev.OriginalNote == nullptr) ? Time::FromSec(MaxV) : (curr.Time - prev.Time);
+			const Time tdToNext = (next.OriginalNote == nullptr) ? Time::FromSec(MaxV) : (next.Time - curr.Time);
+			const Time tdToN2nd = (n2nd.OriginalNote == nullptr) ? Time::FromSec(MaxV) : (n2nd.Time - next.Time);
 			const f32 vbdToPrev = getVisualBeat(curr, prev, scrollPrev, vbpsPrev, tdToPrev);
 			const f32 vbdToNextCapped = getVisualBeat(curr, next, scrollNextCapped, vbpsNextCapped, tdToNext);
 			return std::tuple{ tdToPrev, vbdToPrev, tdToNext, vbdToNextCapped, tdToN2nd };
@@ -815,9 +815,9 @@ namespace PeepoDrumKit
 
 			const auto* lastGogo = gogoRanges.TryFindLastAtBeat(cursorBeatOrAnimatedTrunc);
 			const b8 isGogo = (lastGogo != nullptr && cursorBeatOrAnimatedTrunc < lastGogo->GetEnd());
-			const Time timeSinceGogo = (lastGogo == nullptr) ? Time::FromSec(F64Max)
+			const Time timeSinceGogo = (lastGogo == nullptr) ? Time::FromSec(MaxV)
 				: TimeSinceNoteHit(course->TempoMap.BeatToTime(lastGogo->BeatTime), cursorTimeOrAnimated);
-			const Time timeAfterGogo = (lastGogo == nullptr) ? Time::FromSec(F64Max)
+			const Time timeAfterGogo = (lastGogo == nullptr) ? Time::FromSec(MaxV)
 				: TimeSinceNoteHit(course->TempoMap.BeatToTime(lastGogo->GetEnd()), cursorTimeOrAnimated);
 			const auto [gogoFireZoom, gogoFireAlpha, gogoLaneZoom, gogoLaneAlpha] = getGogoTransition(isGogo, timeSinceGogo, timeAfterGogo);
 

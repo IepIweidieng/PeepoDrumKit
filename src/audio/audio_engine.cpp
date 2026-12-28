@@ -389,8 +389,8 @@ namespace Audio
 		template <typename T>
 		void CallbackAdjustVolumeAndMix(T* outputBuffer, f32* mixedBuffer, const size_t frameCount, f32 preGain, f32 postGain, i32 soundGroup)
 		{
-			const f32 limitMin = (std::is_integral_v<T> || soundGroup == 0) ? I16Min : SoundGroupVolumeLimit * I16Min;
-			const f32 limitMax = (std::is_integral_v<T> || soundGroup == 0) ? I16Max : SoundGroupVolumeLimit * I16Max;
+			const f32 limitMin = static_cast<f32>((std::is_integral_v<T> || soundGroup == 0) ? T(LowestV) : SoundGroupVolumeLimit * T(LowestV));
+			const f32 limitMax = static_cast<f32>((std::is_integral_v<T> || soundGroup == 0) ? T(MaxV) : SoundGroupVolumeLimit * T(MaxV));
 			std::array<f32, OutputChannelCount> frame;
 			for (size_t f = 0, i = 0; f < frameCount; ++f) {
 				// get gain for all channels first

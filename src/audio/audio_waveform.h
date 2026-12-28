@@ -36,11 +36,11 @@ namespace Audio
 			const i16 sampleLo = SampleAtIndexOrZero(sampleIndexLo);
 			const i16 sampleHi = SampleAtIndexOrZero(sampleIndexHi);
 
-			const f32 normalizedSampleLo = static_cast<f32>(sampleLo / static_cast<f32>(I16Max));
-			const f32 normalizedSampleHi = static_cast<f32>(sampleHi / static_cast<f32>(I16Max));
+			const f32 normalizedSampleLo = static_cast<f32>(sampleLo / static_cast<f32>(MaxV(sampleLo)));
+			const f32 normalizedSampleHi = static_cast<f32>(sampleHi / static_cast<f32>(MaxV(sampleHi)));
 			const f32 normalizedSample = Lerp(normalizedSampleLo, normalizedSampleHi, sampleIndexFraction);
 
-			return static_cast<i16>(normalizedSample * static_cast<f32>(I16Max));
+			return static_cast<i16>(normalizedSample * static_cast<f32>(MaxV(sampleLo)));
 		}
 
 		f32 AverageNormalizedSampleInTimeRange(Time startTime, Time endTime) const
@@ -54,7 +54,7 @@ namespace Audio
 			}
 
 			const i32 sampleAverage = sampleSum / sampleCount;
-			return sampleAverage / static_cast<f32>(I16Max);
+			return sampleAverage / static_cast<f32>(i16(MaxV));
 		}
 
 		void Clear()

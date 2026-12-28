@@ -2843,7 +2843,7 @@ namespace PeepoDrumKit
 				static constexpr auto guiPropertyDragTimeAndSetCursorTimeButtonWidgets = [](ChartContext& context, const TimelineCamera& camera, cstr label, Time* inOutValue, TimeSpace storageSpace) -> b8
 				{
 					const TimeSpace displaySpace = *Settings.General.DisplayTimeInSongSpace ? TimeSpace::Song : TimeSpace::Chart;
-					const Time min = ConvertTimeSpace(Time::Zero(), storageSpace, displaySpace, context.Chart), max = Time::FromSec(F64Max);
+					const Time min = ConvertTimeSpace(Time::Zero(), storageSpace, displaySpace, context.Chart), max = Time::FromSec(MaxV);
 
 					b8 valueChanged = false;
 					Gui::Property::Property([&]
@@ -3167,7 +3167,7 @@ namespace PeepoDrumKit
 							helpers.InsertOrUpdateAtCursor<List>(atCursor, v, movementOffsetAtCursor, hideRollAtCursor);
 						Gui::SameLine(0, Gui::GetStyle().ItemInnerSpacing.x);
 						if (Gui::Button(u8"∞##SuddenAppearanceOffsetAtCursorInfinity", { Gui::GetFrameHeight(), Gui::GetFrameHeight() }))
-							helpers.InsertOrUpdateAtCursor<List>(atCursor, Time::FromSec(std::numeric_limits<f64>::infinity()), movementOffsetAtCursor, hideRollAtCursor);
+							helpers.InsertOrUpdateAtCursor<List>(atCursor, Time::FromSec(InfV), movementOffsetAtCursor, hideRollAtCursor);
 
 						helpers.PlaceSetFromRangeButtonWithKey<List>(atCursor, (UI_Str("ACT_EVENT_SET_FROM_RANGE_SELECTION") + std::string("##SuddenAppearanceOffsetSetFromRange")).c_str(),
 							[&] { return std::forward_as_tuple(context.GetRangeSelectionDuration(), movementOffsetAtCursor, hideRollAtCursor); });
@@ -3177,7 +3177,7 @@ namespace PeepoDrumKit
 							helpers.InsertOrUpdateAtCursor<List>(atCursor, appearanceOffsetAtCursor, v, hideRollAtCursor);
 						Gui::SameLine(0, Gui::GetStyle().ItemInnerSpacing.x);
 						if (Gui::Button(u8"∞##SuddenMovementOffsetAtCursorInfinity", { Gui::GetFrameHeight(), Gui::GetFrameHeight() }))
-							helpers.InsertOrUpdateAtCursor<List>(atCursor, appearanceOffsetAtCursor, Time::FromSec(std::numeric_limits<f64>::infinity()), hideRollAtCursor);
+							helpers.InsertOrUpdateAtCursor<List>(atCursor, appearanceOffsetAtCursor, Time::FromSec(InfV), hideRollAtCursor);
 
 						helpers.PlaceSetFromRangeButtonWithKey<List>(atCursor, (UI_Str("ACT_EVENT_SET_FROM_RANGE_SELECTION") + std::string("##SuddenMovementOffsetSetFromRange")).c_str(),
 							[&] { return std::forward_as_tuple(appearanceOffsetAtCursor, context.GetRangeSelectionDuration(), hideRollAtCursor); });

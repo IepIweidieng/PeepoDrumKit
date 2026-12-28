@@ -5,8 +5,20 @@
 
 namespace Audio
 {
-	constexpr f32 ConvertSampleI16ToF32(i16 v) { return static_cast<f32>(v) / static_cast<f32>(I16Max); }
-	constexpr i16 ConvertSampleF32ToI16(f32 v) { return static_cast<i16>(v * static_cast<f32>(I16Max)); }
+	template <typename ToT, typename FromT>
+	constexpr ToT ConvertSample(FromT v)
+	{
+		if constexpr (std::conjunction_v<std::is_floating_point<FromT>, std::is_floating_point<ToT>>)
+			return static_cast<ToT>(v);
+		else if constexpr (std::is_floating_point_v<ToT>)
+			return static_cast<ToT>(v) / static_cast<ToT>(MaxV(v));
+		else if constexpr (std::is_floating_point_v<FromT>)
+			return static_cast<ToT>(v * static_cast<FromT>(ToT(MaxV)));
+		else {
+			using F = std::conditional_t<std::numeric_limits<FromT>::digits() <= std::numeric_limits<f32>::digits(), f32, f64>;
+			return static_cast<ToT>(static_cast<F>(v) / static_cast<F>(MaxV(v)) * static_cast<f64>(ToT(MaxV)));
+		}
+	}
 
 	constexpr Time FramesToTime(i64 frames, i64 sampleRate) { return Time::FromSec(static_cast<f64>(frames) / static_cast<f64>(sampleRate)); }
 	constexpr Time FramesToTimeOrZero(i64 frames, i64 sampleRate) { return (sampleRate != 0) ? FramesToTime(frames, sampleRate) : Time::Zero(); }
@@ -24,7 +36,7 @@ namespace Audio
 	constexpr T ClampSampleI(S v)
 	{
 		static_assert(std::is_integral_v<T>, "Only supports integral types for correct sample value range");
-		return static_cast<T>(Clamp<S>(v, S{ std::numeric_limits<T>::min() }, S{ std::numeric_limits<T>::max() }));
+		return static_cast<T>(Clamp<S>(v, S{ T(LowestV) }, S{ T(MaxV) }));
 	}
 	template <typename T, typename S> // Target, Source
 	constexpr T MixSamplesI_Clamped(S a, S b) { return ClampSampleI<T>(a + b); }
@@ -169,7 +181,7 @@ namespace Audio
 		const SampleType endValue = SampleAtFrameIndexOrZero<SampleType>(endFrame, atChannel, samples, sampleCount, channelCount);
 		const f64 inbetween = (frameFaction - static_cast<f64>(startFrame));
 
-		static constexpr f64 maxSampleValueF64 = static_cast<f64>(std::numeric_limits<SampleType>::max());
+		static constexpr f64 maxSampleValueF64 = static_cast<f64>(SampleType(MaxV));
 		const f64 normalizedStart = static_cast<f64>(startValue / maxSampleValueF64);
 		const f64 normalizedEnd = static_cast<f64>(endValue / maxSampleValueF64);
 
@@ -248,7 +260,7 @@ namespace Audio
 	template <typename SampleType>
 	struct PeakHoldFX
 	{
-		static constexpr SampleType InitValue = std::numeric_limits<SampleType>::lowest();
+		static constexpr SampleType InitValue = LowestV;
 
 		// [front (collect original) | mid (begin-fixed partial summing) | back (begin-fixed partial sums)]
 		std::vector<SampleType> RingBuf;

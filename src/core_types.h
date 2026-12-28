@@ -31,31 +31,10 @@ using b8 = bool;
 
 constexpr i32 BitsPerByte = CHAR_BIT;
 
-constexpr i8 I8Min = INT8_MIN;
-constexpr i8 I8Max = INT8_MAX;
-constexpr u8 U8Min = 0;
-constexpr u8 U8Max = UINT8_MAX;
-
-constexpr i16 I16Min = INT16_MIN;
-constexpr i16 I16Max = INT16_MAX;
-constexpr u16 U16Min = 0;
-constexpr u16 U16Max = UINT16_MAX;
-
-constexpr i32 I32Min = INT32_MIN;
-constexpr i32 I32Max = INT32_MAX;
-constexpr u32 U32Min = 0;
-constexpr u32 U32Max = UINT32_MAX;
-
-constexpr i64 I64Min = INT64_MIN;
-constexpr i64 I64Max = INT64_MAX;
-constexpr u64 U64Min = 0;
-constexpr u64 U64Max = UINT64_MAX;
-
-constexpr f32 F32Min = FLT_MIN;
-constexpr f32 F32Max = FLT_MAX;
-
-constexpr f64 F64Min = DBL_MIN;
-constexpr f64 F64Max = DBL_MAX;
+// inf & nan are used; assert them to be available
+template <typename... Fs>
+constexpr b8 floating_is_iec559 = std::conjunction_v<std::bool_constant<std::numeric_limits<Fs>::is_iec559>...>;
+static_assert(floating_is_iec559<f32, f64>);
 
 // NOTE: Null terminated sequence of characters (always assumed to be UTF-8)
 using cstr = const char*;
@@ -84,6 +63,65 @@ template <class F> __forceinline deferrer<F> operator*(defer_dummy, F f) { retur
 template <auto ConstexprExpression>
 constexpr auto ForceConsteval = ConstexprExpression;
 
+// C++20 std::remove_cvref_t
+template <typename T>
+using remove_cvref_t = std::remove_cv_t<std::remove_reference_t<T>>;
+
+// static-only struct to define mutual-return structs
+struct ResolvedV {
+	// Definition body for a struct whose objects resolve into a type-dependent value of target type
+	// Until C++20, use a macro to work around the inability to pass floating types as template argument
+	#define ResolvedVTDef(_VThisT, _VNegatedT, /* _expr_with_T */ ...) \
+	struct _VThisT { \
+		template <typename T> \
+		static constexpr T value = (__VA_ARGS__); \
+	\
+		/* Only allow converting to scalar types */ \
+		template <typename T, typename = std::enable_if_t<std::numeric_limits<T>::is_specialized>> \
+		constexpr operator T() const { return value<T>; } \
+		template <typename T> \
+		constexpr remove_cvref_t<T> operator()(T&&) const { return remove_cvref_t<T>(*this); } \
+	\
+		template <typename T> \
+		constexpr b8 operator==(T&& v) const { return remove_cvref_t<T>(*this) == std::forward<T>(v); } \
+		template <typename T> \
+		friend constexpr b8 operator==(T&& v, const _VThisT& vthis) { return vthis == std::forward<T>(v); } \
+		template <typename T> \
+		constexpr b8 operator!=(T&& v) const { return remove_cvref_t<T>(*this) != std::forward<T>(v); } \
+		template <typename T> \
+		friend constexpr b8 operator!=(T&& v, const _VThisT& vthis) { return vthis != std::forward<T>(v); } \
+	\
+		constexpr decltype(auto) operator+() const { return *this; } \
+		constexpr _VNegatedT operator-() const { return {}; } \
+	}
+
+	// the later defined one requires forward declaration
+
+	struct NegatedMaxVT;
+	ResolvedVTDef(MaxVT, NegatedMaxVT, std::numeric_limits<T>::max());
+	ResolvedVTDef(NegatedMaxVT, MaxVT, std::is_unsigned_v<T> ? T(0) : -MaxVT::value<T>);
+
+	struct NegatedLowestVT;
+	ResolvedVTDef(LowestVT, NegatedLowestVT, std::numeric_limits<T>::lowest());
+	ResolvedVTDef(NegatedLowestVT, LowestVT, MaxVT::value<T>);
+
+	struct NegatedMinPosVT;
+	ResolvedVTDef(MinPosVT, NegatedMinPosVT, std::is_integral_v<T> ? T(1) : std::numeric_limits<T>::min());
+	ResolvedVTDef(NegatedMinPosVT, MinPosVT, std::is_unsigned_v<T> ? T(0) : -MinPosVT::value<T>);
+
+	struct NegatedInfVT;
+	ResolvedVTDef(InfVT, NegatedInfVT, std::numeric_limits<T>::has_infinity ? std::numeric_limits<T>::infinity() : MaxVT::value<T>);
+	ResolvedVTDef(NegatedInfVT, InfVT, std::numeric_limits<T>::has_infinity ? -std::numeric_limits<T>::infinity() : LowestVT::value<T>);
+};
+// NOTE: Represented value is clamped to target type after conversion. Negation does not immediately clamp.
+// NOTE: Examples: T v = MaxV; T(MaxV); MaxV(v);
+// If T is not scalar, both T(MaxV) and MaxV(v) call T's constructor with one scaler value
+// NOTE: Negated examples: T v = -MaxV; -MaxV(v); -T(MaxV)
+constexpr ResolvedV::MaxVT MaxV; // represents: clamped positive max finite value
+constexpr ResolvedV::LowestVT LowestV; // Represents: negative huge finite value, not negatable for signed ints
+constexpr ResolvedV::MinPosVT MinPosV; // Represents positive min finite value: 1 for ints, positive abs-min normalized value for floats
+constexpr ResolvedV::InfVT InfV; // represents positive infinity
+
 // Note: Example: ConstevalStrJoined<Str1, Str2>, where each of Str1 and Str2 is a constexpr variable holding a string
 // cannot pass string literals as template argument without much more efforts until C++20
 template <const auto&... Strs>
@@ -107,7 +145,7 @@ constexpr std::string_view ConstevalStrJoined = {ConstevalStrJoinedArr<Strs...>.
 // NOTE: To be used for short-circuit template instantiation
 // Example: std::conjunction<expect_type<TTested, TExpected>, ...>
 template <typename TTested, typename... TExpected>
-using expect_type = std::disjunction<std::is_same<TExpected, std::remove_cv_t<std::remove_reference_t<TTested>>>...>;
+using expect_type = std::disjunction<std::is_same<TExpected, remove_cvref_t<TTested>>...>;
 
 // NOTE: Example: if constexpr (expect_type_v<TTested, TExpected>); to be used where TTested is a template type declaring forwarding-reference parameters
 template <typename TTested, typename... TExpected>
@@ -897,24 +935,25 @@ inline void erase_remove_if(T& container, Pred pred)
 
 struct Time
 {
-	f64 Seconds;
+	using value_type = f64;
+	value_type Seconds;
 
 	Time() = default;
-	constexpr explicit Time(f64 sec) : Seconds(sec) {}
+	constexpr explicit Time(value_type sec) : Seconds(sec) {}
 
 	static constexpr Time Zero() { return Time(0.0); }
-	static constexpr Time FromMin(f64 min) { return Time(min * 60.0); }
-	static constexpr Time FromSec(f64 sec) { return Time(sec); }
-	static constexpr Time FromMS(f64 ms) { return Time(ms / 1000.0); }
-	static constexpr Time FromFrames(f64 frames, f64 fps = 60.0) { return Time(frames / fps); }
+	static constexpr Time FromMin(value_type min) { return Time(min * 60.0); }
+	static constexpr Time FromSec(value_type sec) { return Time(sec); }
+	static constexpr Time FromMS(value_type ms) { return Time(ms / 1000.0); }
+	static constexpr Time FromFrames(value_type frames, value_type fps = 60.0) { return Time(frames / fps); }
 
-	constexpr f64 ToMin() const { return Seconds / 60.0; }
+	constexpr value_type ToMin() const { return Seconds / 60.0; }
 	constexpr f32 ToMin_F32() const { return static_cast<f32>(ToMin()); }
-	constexpr f64 ToSec() const { return Seconds; }
+	constexpr value_type ToSec() const { return Seconds; }
 	constexpr f32 ToSec_F32() const { return static_cast<f32>(ToSec()); }
-	constexpr f64 ToMS() const { return Seconds * 1000.0; }
+	constexpr value_type ToMS() const { return Seconds * 1000.0; }
 	constexpr f32 ToMS_F32() const { return static_cast<f32>(ToMS()); }
-	constexpr f32 ToFrames(f32 fps = 60.0f) const { return static_cast<f32>(Seconds * static_cast<f64>(fps)); }
+	constexpr f32 ToFrames(f32 fps = 60.0f) const { return static_cast<f32>(Seconds * static_cast<value_type>(fps)); }
 
 	constexpr b8 operator==(const Time& other) const { return Seconds == other.Seconds; }
 	constexpr b8 operator!=(const Time& other) const { return Seconds != other.Seconds; }
@@ -929,11 +968,11 @@ struct Time
 	constexpr Time& operator+=(const Time& other) { Seconds += other.Seconds; return *this; }
 	constexpr Time& operator-=(const Time& other) { Seconds -= other.Seconds; return *this; }
 
-	constexpr Time operator*(const f64 other) const { return FromSec(Seconds * other); }
+	constexpr Time operator*(const value_type other) const { return FromSec(Seconds * other); }
 	constexpr Time operator*(const i32 other) const { return FromSec(Seconds * other); }
 
-	constexpr f64 operator/(const Time& other) const { return Seconds / other.Seconds; }
-	constexpr Time operator/(const f64 other) const { return Time::FromSec(Seconds / other); }
+	constexpr value_type operator/(const Time& other) const { return Seconds / other.Seconds; }
+	constexpr Time operator/(const value_type other) const { return Time::FromSec(Seconds / other); }
 
 	constexpr Time operator+() const { return Time(+Seconds); }
 	constexpr Time operator-() const { return Time(-Seconds); }

@@ -456,7 +456,7 @@ namespace TJA
 	constexpr SuddenParams ToLogicalTime(const SuddenParams& param) {
 		constexpr auto toLogicalSuddenDuration = [](auto time)
 		{
-			return ((int)(time * 1000) == 0) ? std::numeric_limits<decltype(time)>::infinity() : time;
+			return ((int)(time * 1000) == 0) ? InfV(time) : time;
 		};
 		return {
 			Time::FromSec(toLogicalSuddenDuration(param.AppearanceOffset.Seconds)),

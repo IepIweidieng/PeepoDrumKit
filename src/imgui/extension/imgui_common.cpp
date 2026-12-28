@@ -158,7 +158,7 @@ namespace ImGui
 	{
 		if (data->EventFlag == ImGuiInputTextFlags_CallbackCharFilter)
 		{
-			if (data->EventChar <= U8Max && !Path::IsValidPathChar(static_cast<char>(data->EventChar)))
+			if (data->EventChar <= u8(MaxV) && !Path::IsValidPathChar(static_cast<char>(data->EventChar)))
 				return 1;
 		}
 		return 0;

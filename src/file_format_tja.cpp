@@ -363,7 +363,7 @@ namespace TJA
 			const std::string_view inNum = ASCII::Trim(in.substr(0, splitIndex));
 			const std::string_view inDen = ASCII::Trim(in.substr(splitIndex + 1));
 
-			if (i32 outNum, outDen; ASCII::TryParse(inNum, outNum) && ASCII::TryParse(inDen, outDen) && outNum != 0 && outNum != I32Min && outDen != 0 && outDen != I32Min) {
+			if (i32 outNum, outDen; ASCII::TryParse(inNum, outNum) && ASCII::TryParse(inDen, outDen) && outNum != 0 && outNum != LowestV && outDen != 0 && outDen != LowestV) {
 				*out = TimeSignature(outNum, outDen);
 				return { true, false };
 			}
@@ -711,7 +711,7 @@ namespace TJA
 							exp = v;
 						auto fracExp = exp - std::max(static_cast<ptrdiff_t>(0), pExp - pPoint - 1);
 						if (fracExp < 0)
-							out.LEVEL_DECIMALPLACES = std::min(static_cast<ptrdiff_t>(U8Max), std::abs(fracExp));
+							out.LEVEL_DECIMALPLACES = std::min(static_cast<ptrdiff_t>(MaxV(out.LEVEL_DECIMALPLACES)), std::abs(fracExp));
 						break;
 					} 
 					case Key::Course_BALLOON: { if (!tryParseCommaSeparatedValues(in, &out.BALLOON)) { outErrors.Push(lineIndex, "Invalid int in comma separated list '%.*s'", FmtStrViewArgs(in)); } } break;
@@ -991,7 +991,7 @@ namespace TJA
 					} break;
 					case Key::Chart_SUDDEN:
 					{
-						decltype(ParsedChartCommand::ParamData::SetSudden) param = { Time::FromSec(std::numeric_limits<f64>::infinity()), Time::FromSec(std::numeric_limits<f64>::infinity()), false };
+						decltype(ParsedChartCommand::ParamData::SetSudden) param = { Time::FromSec(InfV), Time::FromSec(InfV), false };
 						i32 valueIndex = 0;
 						b8 valid = true;
 
@@ -1606,7 +1606,7 @@ namespace TJA
 
 	bool ConvertConvertedMeasuresToParsedCommands(const std::vector<ConvertedMeasure>& inMeasures, std::vector<ParsedChartCommand>& outCommands, ErrorBeat* error, std::vector<ErrorBeat>* warnings)
 	{
-		struct TempCommand { Beat TimeWithinMeasure; ParsedChartCommand ParsedCommand; size_t Order = SIZE_MAX; };
+		struct TempCommand { Beat TimeWithinMeasure; ParsedChartCommand ParsedCommand; size_t Order = MaxV; };
 		std::vector<TempCommand> tempBuffer;
 		tempBuffer.reserve(64);
 

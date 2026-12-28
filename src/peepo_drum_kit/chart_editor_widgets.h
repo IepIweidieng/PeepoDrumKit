@@ -189,7 +189,7 @@ namespace PeepoDrumKit
 			Time nextJposTimeStamp;
 			for (size_t i = 0; i < jposScrollChanges.size() && timeStamp >= jposTimeStamp; i++) {
 				JPOSScrollChange jposChange = jposScrollChanges[i];
-				nextJposTimeStamp = !(i + 1 < jposScrollChanges.size()) ? Time::FromSec(F32Max)
+				nextJposTimeStamp = !(i + 1 < jposScrollChanges.size()) ? Time::FromSec(MaxV)
 					: tempoMapAccessor.BeatToTime(jposScrollChanges[i + 1].BeatTime);
 
 				Complex jposMove = jposChange.Move;

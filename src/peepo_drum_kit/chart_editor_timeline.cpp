@@ -714,7 +714,7 @@ namespace PeepoDrumKit
 		std::string_view text, u32 textColor, u32 shadowColor, u32 bgColor = 0x00000000)
 	{
 		const f32 fontSize = (fontBaseSize * scale);
-		const vec2 textSize = font->CalcTextSizeA(fontSize, F32Max, -1.0f, Gui::StringViewStart(text), Gui::StringViewEnd(text));
+		const vec2 textSize = font->CalcTextSizeA(fontSize, MaxV, -1.0f, Gui::StringViewStart(text), Gui::StringViewEnd(text));
 		const vec2 textPosition = (center - textSize * anchor) - vec2(0.0f, 1.0f);
 
 		if ((bgColor & 0xFF000000) != 0)
@@ -1324,7 +1324,7 @@ namespace PeepoDrumKit
 		{
 			if (nonSmoothCursorLastFrame != metronome.LastProvidedNonSmoothCursorTime)
 			{
-				metronome.LastPlayedBeatTime = Time::FromSec(F64Min);
+				metronome.LastPlayedBeatTime = Time::FromSec(MinPosV);
 				metronome.HasOnPlaybackStartTimeBeenPlayed = false;
 			}
 			metronome.LastProvidedNonSmoothCursorTime = nonSmoothCursorThisFrame;
@@ -2905,7 +2905,7 @@ namespace PeepoDrumKit
 								}
 
 								Rect screenHitbox = Rect::FromCenterSize(center, vec2(GuiScale(hitboxSize)));
-								Rect screenHitboxTail = Rect::FromTLSize(vec2{ FLT_MAX, FLT_MAX }, vec2{ 0, 0 }); // no hitbox
+								Rect screenHitboxTail = Rect::FromTLSize(vec2{ MaxV, MaxV }, vec2{ 0, 0 }); // no hitbox
 								if (hasBeatDuration && (!isNotesRow || beatDuration > Beat::Zero())) {
 									// TODO: Proper hitboxses (at least for gogo range and lyrics?)
 									centerTail = vec2(LocalToScreenSpace(vec2(Camera.TimeToLocalSpaceX(context.BeatToTime(beatStart + beatDuration)), 0.0f)).x, screenRectCenter.y);
@@ -4080,7 +4080,7 @@ namespace PeepoDrumKit
 			DrawListContent->ChannelsSetCurrent(0);
 
 			const f32 screenSpaceTimeTextWidth = Gui::CalcTextSize(Time::Zero().ToString()).x;
-			vec2 lastDrawnScreenSpaceTextTL = vec2(F32Min);
+			vec2 lastDrawnScreenSpaceTextTL = vec2(MinPosV);
 
 			const vec2 screenSpaceTextOffsetBarIndex = GuiScale(vec2(4.0f, 1.0f));
 			const vec2 screenSpaceTextOffsetBarTime = GuiScale(vec2(4.0f, 13.0f));

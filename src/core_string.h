@@ -126,13 +126,13 @@ namespace ASCII
 	constexpr b8 EndsWith(std::string_view v, std::string_view suffix) { return (v.size() >= suffix.size() && (v.substr(v.size() - suffix.size()) == suffix)); }
 	constexpr b8 EndsWithInsensitive(std::string_view v, std::string_view suffix) { return (v.size() >= suffix.size() && MatchesInsensitive(v.substr(v.size() - suffix.size()), suffix)); }
 
-	constexpr std::string_view TrimLeft(std::string_view v, size_t maxTrimmed = SIZE_MAX)
+	constexpr std::string_view TrimLeft(std::string_view v, size_t maxTrimmed = MaxV)
 	{
 		auto searchLimit = std::min(v.size(), maxTrimmed);
 		size_t nonWS = v.substr(0, searchLimit).find_first_not_of(WhitespaceCharacters);
 		return v.substr((nonWS == std::string_view::npos) ? searchLimit : nonWS);
 	}
-	constexpr std::string_view TrimRight(std::string_view v, size_t maxTrimmed = SIZE_MAX)
+	constexpr std::string_view TrimRight(std::string_view v, size_t maxTrimmed = MaxV)
 	{
 		auto searchHead = v.size() - std::min(v.size(), maxTrimmed);
 		size_t nonWS = v.substr(searchHead).find_last_not_of(WhitespaceCharacters);
