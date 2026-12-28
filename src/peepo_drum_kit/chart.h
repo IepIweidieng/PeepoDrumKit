@@ -993,13 +993,13 @@ namespace PeepoDrumKit
 
 	// Member availability queries
 	template <typename T, auto Tag, typename = void>
-	struct has_get_t : std::false_type {};
+	struct has_get : std::false_type {};
 
 	template <typename T, auto Tag>
-	struct has_get_t<T, Tag, std::enable_if_t<!std::is_void_v<decltype(get<Tag>(std::forward<T>(std::declval<T&&>())))>, void>> : std::true_type {};
+	struct has_get<T, Tag, std::enable_if_t<!std::is_void_v<decltype(get<Tag>(std::forward<T>(std::declval<T&&>())))>, void>> : std::true_type {};
 
 	template <typename T, auto Tag>
-	constexpr b8 has_get_v = has_get_t<T, Tag>::value;
+	constexpr b8 has_get_v = has_get<T, Tag>::value;
 
 	template <auto Tag, typename T>
 	constexpr decltype(auto) get_or_forward(T&& value)
@@ -1010,24 +1010,15 @@ namespace PeepoDrumKit
 			return std::forward<T>(value);
 	}
 
-	template <typename T, typename Tag, typename = void>
-	struct has_get_type_t : std::false_type {};
-
-	template <typename T, typename Tag>
-	struct has_get_type_t<T, Tag, std::enable_if_t<!std::is_void_v<decltype(get<Tag>(std::forward<T>(std::declval<T&&>())))>, void>> : std::true_type {};
-
-	template <typename T, typename Tag>
-	constexpr b8 has_get_type_v = has_get_type_t<T, Tag>::value;
-
 	template <typename T, GenericMember Member>
-	constexpr b8 IsMemberAvailable = std::disjunction_v<has_get_t<T, Member>, std::conjunction<
+	constexpr b8 IsMemberAvailable = std::disjunction_v<has_get<T, Member>, std::conjunction<
 		expect_type<T, GenericMemberType<Member>>,
 		std::negation<std::is_void<decltype(get_or_forward<Member>(std::declval<T>()))>>
 	>>;
 
 	// Apply `action` on `args` resolved by `member` if available, otherwise return `vDefault` on nothing if valid, otherwise return `vError`
 	// If `TRet` is not specified, all of `action`'s possible return values, `vDefault`, and `vError` must have the same type
-	template <typename TRet = keep_deduced_t, typename FAction, typename TDefault, typename TError, typename... TCastedArgs >
+	template <typename TRet = keep_deduced, typename FAction, typename TDefault, typename TError, typename... TCastedArgs >
 	constexpr decltype(auto) ApplySingleGenericMember(GenericMember member, FAction&& action, TDefault&& vDefault, TError&& vError, TCastedArgs&&... args)
 	{
 		// unfortunately, as for C++20, there are no ways to make a switch-like lookup reliably without typing out all the cases
@@ -1358,7 +1349,7 @@ namespace PeepoDrumKit
 
 	// Apply `action` on `args` resolved by `list` if valid, otherwise return `vError`
 	// If `TRet` is not specified, all of `action`'s possible return values and `vError` must have the same type
-	template <typename TRet = keep_deduced_t, typename TDefault, typename FAction, typename... TCastedArgs>
+	template <typename TRet = keep_deduced, typename TDefault, typename FAction, typename... TCastedArgs>
 	constexpr decltype(auto) ApplySingleGenericList(GenericList list, FAction&& action, TDefault&& vError, TCastedArgs&&... args)
 	{
 		// unfortunately, as for C++20, there are no ways to make a switch-like lookup reliably without typing out all the cases

@@ -64,9 +64,9 @@ using cstr = const char*;
 #include <type_traits>
 
 // NOTE: Example: keep_or_static_cast<T>(value); to be used when T is a template parameter
-struct keep_deduced_t {};
+struct keep_deduced {};
 template <typename T, typename TValue>
-constexpr std::conditional_t<std::is_same_v<T, keep_deduced_t>, TValue, T> keep_or_static_cast(TValue value) {
+constexpr std::conditional_t<std::is_same_v<T, keep_deduced>, TValue, T> keep_or_static_cast(TValue value) {
 	return value;
 }
 

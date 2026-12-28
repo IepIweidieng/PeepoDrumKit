@@ -242,7 +242,7 @@ namespace PeepoDrumKit
 
 	// Apply `action` on `args` resolved by `type` if valid, otherwise return `vError`
 	// If `TRet` is not specified, all of `action`'s possible return values and `vError` must have the same type
-	template <typename TRet = keep_deduced_t, typename TDefault, typename FAction, typename... TCastedArgs>
+	template <typename TRet = keep_deduced, typename TDefault, typename FAction, typename... TCastedArgs>
 	constexpr decltype(auto) ApplySingleImGuiDataType(ImGuiDataType type, FAction&& action, TDefault&& vError, TCastedArgs&&... args)
 	{
 		// unfortunately, as for C++20, there are no ways to make a switch-like lookup reliably without typing out all the cases
@@ -1295,7 +1295,7 @@ namespace PeepoDrumKit
 
 	using TempChartItem = ChartInspectorWindow::TempChartItem;
 
-	template <typename HintT = keep_deduced_t, typename GetF, typename SetF, typename ClampF,
+	template <typename HintT = keep_deduced, typename GetF, typename SetF, typename ClampF,
 		typename DeducedT = std::invoke_result_t<GetF, const TempChartItem&, i32>,
 		typename T = decltype(keep_or_static_cast<HintT>(std::declval<DeducedT>())),
 		enable_for_type_t<std::invoke_result_t<SetF, TempChartItem&, T, i32>, void> = true,
@@ -1321,7 +1321,7 @@ namespace PeepoDrumKit
 		return valueWasChanged;
 	}
 
-	template <typename HintT = keep_deduced_t, typename GetF, typename SetF,
+	template <typename HintT = keep_deduced, typename GetF, typename SetF,
 		typename DeducedT = std::invoke_result_t<GetF, const TempChartItem&, i32>,
 		typename T = decltype(keep_or_static_cast<HintT>(std::declval<DeducedT>()))>
 	static b8 SetPropertyMultiSelection(std::vector<TempChartItem>& SelectedItems, const MultiEditWidgetParam& widgetIn, const MultiEditWidgetResult& widgetOut,
@@ -1342,7 +1342,7 @@ namespace PeepoDrumKit
 		return [&](const TempChartItem& item, auto v, i32 c) { return ApproxmiatelySame(getValue(item, c), v); };
 	}
 
-	template <typename HintT = keep_deduced_t, typename GetF, typename SetF, typename EqualF,
+	template <typename HintT = keep_deduced, typename GetF, typename SetF, typename EqualF,
 		typename DeducedT = std::invoke_result_t<GetF, const TempChartItem&, i32>,
 		typename T = decltype(keep_or_static_cast<HintT>(std::declval<DeducedT>())),
 		enable_for_type_t<std::invoke_result_t<SetF, TempChartItem&, T, i32>, void> = true,
@@ -1405,7 +1405,7 @@ namespace PeepoDrumKit
 		return valueWasChanged;
 	}
 
-	template <typename HintT = keep_deduced_t, typename GetF, typename SetF, typename EqualF,
+	template <typename HintT = keep_deduced, typename GetF, typename SetF, typename EqualF,
 		typename DeducedT = std::invoke_result_t<GetF, const TempChartItem&, i32>,
 		typename T = decltype(keep_or_static_cast<HintT>(std::declval<DeducedT>()))>
 	static b8 DrawInterpolationProperty(std::string_view label, const MultiEditWidgetParam& widgetIn, std::vector<TempChartItem>& SelectedItems,
@@ -1416,7 +1416,7 @@ namespace PeepoDrumKit
 			SelectedItems, !(widgetIn.HasMixedValues & (1 << component)), getValue, setValue, equalValues, component);
 	}
 
-	template <typename HintT = keep_deduced_t, typename GetF, typename SetF>
+	template <typename HintT = keep_deduced, typename GetF, typename SetF>
 	static b8 DrawInterpolationProperty(std::string_view label, const MultiEditWidgetParam& widgetIn, std::vector<TempChartItem>& SelectedItems,
 		GetF&& getValue, SetF&& setValue, i32 component = 0)
 	{
